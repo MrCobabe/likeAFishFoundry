@@ -1,0 +1,28 @@
+{
+  "name": "likeafishfoundry",
+  "version": "1.0.0",
+  "description": "LikeAFishFoundry Website.",
+  "main": "products.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:admin": "esbuild admin/admin.js --bundle --format=esm --minify --outfile=admin/admin.bundle.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MrCobabe/likeAFishFoundry.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/MrCobabe/likeAFishFoundry/issues"
+  },
+  "homepage": "https://github.com/MrCobabe/likeAFishFoundry#readme",
+  "dependencies": {
+    "oidc-client-ts": "^3.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

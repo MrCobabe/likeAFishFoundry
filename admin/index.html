@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>Administration | Like a Fish Foundry</title>
+
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div>
+        <h1>Like a Fish Foundry</h1>
+        <span class="subtitle">Administration</span>
+    </div>
+
+    <div id="account" hidden>
+        <span id="user-email"></span>
+        <button id="logout-button" class="secondary">
+            Sign out
+        </button>
+    </div>
+</header>
+
+<main>
+
+    <section id="loading-panel" class="login-panel">
+        <h2>Checking your session...</h2>
+    </section>
+
+    <section id="login-panel" class="login-panel" hidden>
+        <span class="eyebrow">PRIVATE ACCESS</span>
+        <h2>Welcome back</h2>
+        <p>Sign in to manage your foundry.</p>
+
+        <button id="login-button">
+            Sign in securely
+        </button>
+
+        <a href="/">Return to storefront</a>
+    </section>
+
+    <section id="error-panel" class="login-panel" hidden>
+        <h2>Authentication error</h2>
+        <p id="error-message"></p>
+        <button id="retry-button">Try again</button>
+    </section>
+
+    <section id="dashboard" hidden>
+
+        <div class="page-heading">
+            <div>
+                <span class="eyebrow">MANAGEMENT</span>
+                <h2>Dashboard</h2>
+                <p>Manage your independent storefront.</p>
+            </div>
+
+            <span class="status">Authenticated</span>
+        </div>
+
+        <div class="dashboard-grid">
+
+            <article class="panel">
+                <h3>Products</h3>
+                <p>Manage miniatures, statues, photographs,
+                    prices and inventory.</p>
+                <button disabled>Manage products</button>
+                <small>Coming next</small>
+            </article>
+
+            <article class="panel">
+                <h3>Orders</h3>
+                <p>View purchases, manage fulfillment
+                    and track shipments.</p>
+                <button disabled>View orders</button>
+                <small>Coming soon</small>
+            </article>
+
+            <article class="panel">
+                <h3>Custom castings</h3>
+                <p>Manage customer requests and
+                    custom casting quotes.</p>
+                <button disabled>View requests</button>
+                <small>Coming soon</small>
+            </article>
+
+            <article class="panel">
+                <h3>Store settings</h3>
+                <p>Configure payments, shipping
+                    and storefront preferences.</p>
+                <button disabled>Store settings</button>
+                <small>Coming soon</small>
+            </article>
+
+        </div>
+
+        <div class="notice">
+            Development version — product and order
+            modification APIs are not connected.
+        </div>
+
+    </section>
+
+</main>
+
+<script type="module" src="admin.bundle.js"></script>
+
+</body>
+</html>
