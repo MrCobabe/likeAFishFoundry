@@ -17,6 +17,10 @@ let requestVersion = 0;
 let editingProduct = null;
 let originalFormState = "";
 let editorBusy = false;
+let photoVersion = 0;
+let photos = [];
+let photosReady = false;
+let draggedKey = null;
 
 function availability(product) {
     if (["available", "sold"].includes(product.availability)) {
@@ -228,6 +232,7 @@ onSessionExpired(() => {
 
     requestVersion++;
 
+    resetPhotos();
     editingProduct = null;
     originalFormState = "";
 
@@ -294,6 +299,7 @@ function editorIsDirty() {
 function openEditor(product = null) {
     if (editorBusy) return;
 
+    resetPhotos();
     editingProduct = product;
 
     element("product-form").reset();
@@ -336,19 +342,6 @@ function openEditor(product = null) {
         `input[name="publication"][value="${publication}"]`
     ).checked = true;
 
-    const images = Array.isArray(product?.images)
-        ? product.images
-        : [];
-
-    element("photo-count").textContent =
-        images.length === 0
-            ? "No photographs"
-            : `${images.length} photograph${
-                images.length === 1 ? "" : "s"
-            } attached`;
-
-    element("photo-gallery").replaceChildren();
-
     element("delete-product-button").hidden = !product;
 
     element("editor-message").textContent = "";
@@ -359,6 +352,7 @@ function openEditor(product = null) {
     element("product-editor").hidden = false;
 
     originalFormState = formState();
+    loadPhotos();
 
     window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -378,6 +372,7 @@ function closeEditor(force = false) {
         if (!discard) return;
     }
 
+    resetPhotos();
     editingProduct = null;
     originalFormState = "";
 
@@ -396,9 +391,10 @@ function setEditorBusy(busy) {
 
     element("back-to-products").disabled = busy;
     element("logout-button").disabled = busy;
+    syncPhotoControls();
 }
 
-async function productRequest(method, id = null, data = null) {
+async function productRequest(method, id = null, data = null, suffix = "") {
     const user = await initializeAuth();
 
     if (!user || user.expired || !user.access_token) {
@@ -408,7 +404,7 @@ async function productRequest(method, id = null, data = null) {
     }
 
     const url = id
-        ? `${ADMIN_PRODUCTS_ENDPOINT}/${encodeURIComponent(id)}`
+        ? `${ADMIN_PRODUCTS_ENDPOINT}/${encodeURIComponent(id)}${suffix}`
         : ADMIN_PRODUCTS_ENDPOINT;
 
     const headers = {
@@ -483,7 +479,7 @@ async function saveProduct(event) {
     message.textContent = "Saving product...";
 
     try {
-        await productRequest(
+        const saved = await productRequest(
             existingId ? "PUT" : "POST",
             existingId,
             data
@@ -491,6 +487,14 @@ async function saveProduct(event) {
 
         if (element("dashboard").hidden) return;
 
+        if (!existingId) {
+            catalog.push(saved);
+            originalFormState = formState();
+            setEditorBusy(false);
+            openEditor(saved);
+            message.textContent = "Product saved. You can now add photographs.";
+            return;
+        }
         closeEditor(true);
         await loadProducts();
 
@@ -575,5 +579,195 @@ window.addEventListener("beforeunload", event => {
         event.returnValue = "";
     }
 });
+
+
+function resetPhotos() {
+    photoVersion++;
+    photos = [];
+    photosReady = false;
+    draggedKey = null;
+    element("photo-gallery").replaceChildren();
+    element("photo-message").textContent = "";
+    element("photo-progress").hidden = true;
+    element("photo-input").value = "";
+    element("photo-dialog").close();
+    element("photo-full").removeAttribute("src");
+}
+function syncPhotoControls() {
+    element("photo-add").disabled = editorBusy || !editingProduct || !photosReady || photos.length >= 20;
+    element("photo-refresh").disabled = editorBusy || !editingProduct;
+    for (const button of element("photo-gallery").querySelectorAll("button")) {
+        button.disabled = editorBusy || !photosReady || button.dataset.boundary === "true";
+    }
+    for (const tile of element("photo-gallery").children) tile.draggable = !editorBusy && photosReady;
+}
+function photoButton(label, action, boundary = false) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary";
+    button.textContent = label;
+    button.dataset.boundary = String(boundary);
+    button.addEventListener("click", action);
+    return button;
+}
+function renderPhotos() {
+    const gallery = element("photo-gallery");
+    gallery.replaceChildren();
+    element("photo-count").textContent = `${photos.length} / 20 photographs`;
+    photos.forEach((photo, index) => {
+        const tile = document.createElement("article");
+        tile.className = "photo-tile";
+        const preview = photoButton("", () => {
+            element("photo-full").src = photo.previewUrl;
+            element("photo-dialog").showModal();
+        });
+        preview.className = "photo-preview";
+        preview.setAttribute("aria-label", `Preview photograph ${index + 1}`);
+        const img = document.createElement("img");
+        img.src = photo.previewUrl;
+        img.alt = `Product photograph ${index + 1}`;
+        img.loading = "lazy";
+        preview.append(img);
+        const label = document.createElement("strong");
+        label.textContent = index === 0 ? "Primary photograph" : `Photograph ${index + 1}`;
+        const actions = document.createElement("div");
+        actions.className = "photo-actions";
+        actions.append(photoButton("←", () => movePhoto(index, index - 1), index === 0),
+            photoButton("→", () => movePhoto(index, index + 1), index === photos.length - 1),
+            photoButton("Make primary", () => movePhoto(index, 0), index === 0),
+            photoButton("Remove", () => {
+                if (confirm("Remove this photograph from the listing? The original file will remain stored."))
+                    savePhotoOrder(photos.filter(p => p.key !== photo.key).map(p => p.key));
+            }));
+        tile.append(preview, label, actions);
+        tile.addEventListener("dragstart", event => {
+            if (editorBusy || !photosReady) { event.preventDefault(); return; }
+            draggedKey = photo.key;
+            event.dataTransfer.setData("text/plain", photo.key);
+            event.dataTransfer.effectAllowed = "move";
+        });
+        tile.addEventListener("dragend", () => { draggedKey = null; });
+        tile.addEventListener("dragover", event => { if (draggedKey && !editorBusy) event.preventDefault(); });
+        tile.addEventListener("drop", event => {
+            event.preventDefault();
+            const from = photos.findIndex(p => p.key === draggedKey);
+            draggedKey = null;
+            if (from >= 0) movePhoto(from, index);
+        });
+        gallery.append(tile);
+    });
+    syncPhotoControls();
+}
+async function loadPhotos() {
+    const id = editingProduct?.id;
+    const version = ++photoVersion;
+    photosReady = false;
+    syncPhotoControls();
+    const message = element("photo-message");
+    if (!id) {
+        renderPhotos();
+        message.textContent = "Save this product before adding photographs.";
+        return;
+    }
+    message.textContent = "Loading photographs…";
+    try {
+        const result = await productRequest("GET", id, null, "/images");
+        if (version !== photoVersion) return;
+        photos = result.images;
+        photosReady = true;
+        editingProduct.images = photos.map(p => p.key);
+        renderPhotos();
+        message.textContent = photos.length ? "Photographs saved." : "No photographs yet.";
+    } catch (error) {
+        if (version === photoVersion) message.textContent = error.message;
+    } finally {
+        if (version === photoVersion) syncPhotoControls();
+    }
+}
+function movePhoto(from, to) {
+    if (editorBusy || !photosReady || from === to || to < 0 || to >= photos.length) return;
+    const keys = photos.map(p => p.key);
+    keys.splice(to, 0, keys.splice(from, 1)[0]);
+    savePhotoOrder(keys);
+}
+async function savePhotoOrder(keys) {
+    if (editorBusy || !photosReady || !editingProduct) return;
+    const id = editingProduct.id;
+    const version = photoVersion;
+    setEditorBusy(true);
+    try {
+        const saved = await productRequest("PUT", id, {images: keys}, "/images");
+        if (version !== photoVersion) return;
+        editingProduct.images = saved.images;
+        await loadPhotos();
+    } catch (error) {
+        if (version === photoVersion) {
+            photosReady = false;
+            element("photo-message").textContent = error.message + " Refresh photos before retrying.";
+        }
+    } finally { setEditorBusy(false); }
+}
+function uploadFile(file, upload, progress) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", upload.uploadUrl);
+        for (const [key, value] of Object.entries(upload.headers)) xhr.setRequestHeader(key, value);
+        xhr.upload.onprogress = event => { if (event.lengthComputable) progress(event.loaded / event.total * 100); };
+        xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`S3 upload failed: HTTP ${xhr.status}`));
+        xhr.onerror = () => reject(new Error("Photograph upload network error."));
+        xhr.ontimeout = () => reject(new Error("Photograph upload timed out."));
+        xhr.timeout = 300000;
+        xhr.send(file);
+    });
+}
+async function uploadPhotos(files) {
+    if (editorBusy || !photosReady || !editingProduct || !files.length) return;
+    const message = element("photo-message");
+    if (files.length + photos.length > 20 || files.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size <= 0 || f.size > 25 * 1024 * 1024)) {
+        message.textContent = "Choose JPEG, PNG or WebP files under 25 MB, with at most 20 photographs total.";
+        return;
+    }
+    const id = editingProduct.id;
+    const version = photoVersion;
+    const keys = photos.map(p => p.key);
+    const bar = element("photo-progress");
+    setEditorBusy(true);
+    bar.hidden = false;
+    let completed = 0;
+    let failure = "";
+    try {
+        for (const file of files) {
+            if (version !== photoVersion) return;
+            message.textContent = `Uploading ${completed + 1} of ${files.length}: ${file.name}`;
+            bar.value = 0;
+            const upload = await productRequest("POST", id, {contentType: file.type, size: file.size}, "/images/upload");
+            if (version !== photoVersion) return;
+            await uploadFile(file, upload, value => { if (version === photoVersion) bar.value = value; });
+            if (version !== photoVersion) return;
+            const saved = await productRequest("PUT", id, {images: [...keys, upload.key]}, "/images");
+            if (version !== photoVersion) return;
+            keys.push(upload.key);
+            editingProduct.images = saved.images;
+            completed++;
+        }
+    } catch (error) { failure = error.message; }
+    finally {
+        if (version === photoVersion) {
+            bar.hidden = true;
+            await loadPhotos();
+            if (photosReady) message.textContent = failure ? `${completed} saved. ${failure}` : `${completed} photograph(s) uploaded and saved.`;
+        }
+        setEditorBusy(false);
+    }
+}
+element("photo-add").addEventListener("click", () => element("photo-input").click());
+element("photo-input").addEventListener("change", event => {
+    const files = Array.from(event.target.files);
+    event.target.value = "";
+    uploadPhotos(files);
+});
+element("photo-refresh").addEventListener("click", loadPhotos);
+element("photo-close").addEventListener("click", () => element("photo-dialog").close());
+element("photo-dialog").addEventListener("close", () => element("photo-full").removeAttribute("src"));
 
 start();

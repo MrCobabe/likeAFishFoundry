@@ -169,20 +169,16 @@
 
                         <h3>Photographs</h3>
 
-                        <div class="photo-placeholder">
-                            <span class="photo-icon">▧</span>
-                            <strong>Product photographs</strong>
-                            <span id="photo-count">
-                        No photographs
-                    </span>
+                        <div class="photo-toolbar">
+                            <span id="photo-count">No photographs</span>
+                            <button type="button" id="photo-add">+ Add photographs</button>
+                            <button type="button" class="secondary" id="photo-refresh">Refresh photos</button>
+                            <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" multiple hidden>
                         </div>
-
+                        <p id="photo-message" role="status"></p>
+                        <progress id="photo-progress" max="100" value="0" hidden></progress>
                         <div id="photo-gallery"></div>
-
-                        <small>
-                            Photograph uploads and management
-                            will be available soon.
-                        </small>
+                        <small>First photograph is the primary image. Drag to reorder or use the arrow buttons. Photo changes save immediately. JPEG, PNG or WebP; up to 25 MB each, 20 per product.</small>
 
                     </article>
 
@@ -324,6 +320,10 @@
 
 </main>
 
+<dialog id="photo-dialog">
+    <button type="button" id="photo-close" class="secondary">Close preview</button>
+    <img id="photo-full" alt="Full-size product photograph">
+</dialog>
 <script type="module" src="admin.bundle.js"></script>
 
 </body>
