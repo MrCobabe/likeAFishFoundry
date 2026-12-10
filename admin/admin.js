@@ -58,6 +58,9 @@ async function loadProducts() {
         }
 
         const data = await response.json();
+        console.log("Sample product:",
+            Array.isArray(data) ? data[0] : data.products[0]
+        );
 
         const products = Array.isArray(data)
             ? data
