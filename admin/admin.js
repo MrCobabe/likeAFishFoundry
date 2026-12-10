@@ -11,15 +11,77 @@ const element = id => document.getElementById(id);
 const ADMIN_PRODUCTS_ENDPOINT =
     "https://suoyz1vzm5.execute-api.us-east-2.amazonaws.com/admin/products";
 
+let catalog = [];
+let requestVersion = 0;
+
+function availability(product) {
+    if (["available", "sold"].includes(product.availability)) {
+        return product.availability;
+    }
+    const count = product.quantity?.available;
+    return typeof count === "number" && Number.isFinite(count) && count >= 0
+        ? (count > 0 ? "available" : "sold") : "unknown";
+}
+
+function priceLabel(product) {
+    const raw = typeof product.price === "object" ? product.price?.value : product.price;
+    if (raw == null || raw === "" || !Number.isFinite(Number(raw))) return "—";
+    try {
+        return new Intl.NumberFormat("en-US", {
+            style: "currency", currency: product.price?.currency ?? product.currency ?? "USD"
+        }).format(Number(raw));
+    } catch { return String(raw); }
+}
+
+function renderProducts() {
+    const query = element("product-search").value.trim().toLowerCase();
+    const filter = element("availability-filter").value;
+    const body = element("products-body");
+    body.replaceChildren();
+    element("total-count").textContent = catalog.length;
+    element("available-count").textContent = catalog.filter(p => availability(p) === "available").length;
+    element("sold-count").textContent = catalog.filter(p => availability(p) === "sold").length;
+    const visible = catalog.filter(p => {
+        const text = `${p.title ?? p.name ?? ""} ${p.category ?? ""}`.toLowerCase();
+        return text.includes(query) && (filter === "all" || availability(p) === filter);
+    });
+    for (const product of visible) {
+        const row = document.createElement("tr");
+        const state = availability(product);
+        for (const value of [product.title ?? product.name ?? "Untitled", product.category ?? "Uncategorized", priceLabel(product)]) {
+            const cell = row.insertCell();
+            cell.textContent = String(value);
+        }
+        const cell = row.insertCell();
+        const badge = document.createElement("span");
+        badge.className = `availability ${state}`;
+        badge.textContent = {available: "Available", sold: "Sold", unknown: "Needs review"}[state];
+        cell.appendChild(badge);
+        body.appendChild(row);
+    }
+    element("products-status").textContent = `${visible.length} of ${catalog.length} products shown.`;
+}
+
+function clearCatalog() {
+    catalog = [];
+    element("products-body").replaceChildren();
+    for (const id of ["total-count", "available-count", "sold-count"]) element(id).textContent = "—";
+    element("product-search").disabled = true;
+    element("availability-filter").disabled = true;
+}
+
+element("product-search").addEventListener("input", renderProducts);
+element("availability-filter").addEventListener("change", renderProducts);
+
 async function loadProducts() {
     const status = element("products-status");
-    const body = element("products-body");
+    const version = ++requestVersion;
     const refresh = element("refresh-products-button");
 
     element("products-panel").hidden = false;
 
     status.textContent = "Loading products...";
-    body.replaceChildren();
+    clearCatalog();
     refresh.disabled = true;
 
     try {
@@ -58,10 +120,6 @@ async function loadProducts() {
         }
 
         const data = await response.json();
-        console.log("Sample product:",
-            Array.isArray(data) ? data[0] : data.products[0]
-        );
-
         const products = Array.isArray(data)
             ? data
             : data.products;
@@ -70,31 +128,14 @@ async function loadProducts() {
             throw new Error("Unexpected catalog format.");
         }
 
-        for (const product of products) {
-            const row = document.createElement("tr");
-
-            const values = [
-                product.title ?? product.name ?? "Untitled",
-                product.category ?? "Uncategorized",
-                typeof product.price === "object"
-                    ? `${product.price?.value ?? "—"} ${product.price?.currency ?? ""}`
-                    : product.price ?? "—",
-                product.stock ?? product.quantity ?? "—"
-            ];
-
-            for (const value of values) {
-                const cell = document.createElement("td");
-                cell.textContent = String(value);
-                row.appendChild(cell);
-            }
-
-            body.appendChild(row);
-        }
-
-        status.textContent =
-            `${products.length} products loaded successfully.`;
+        if (version !== requestVersion) return;
+        catalog = products;
+        element("product-search").disabled = false;
+        element("availability-filter").disabled = false;
+        renderProducts();
 
     } catch (error) {
+        if (version !== requestVersion) return;
         console.error("Product retrieval failed:", error);
         status.textContent = error.message;
     } finally {
@@ -159,7 +200,8 @@ element("retry-button").addEventListener("click", async () => {
 
 onSessionExpired(() => {
     element("user-email").textContent = "";
-    element("products-body").replaceChildren();
+    requestVersion++;
+    clearCatalog();
     element("products-panel").hidden = true;
     showPanel("login-panel");
 });

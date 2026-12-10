@@ -103,7 +103,7 @@
             <div class="products-heading">
                 <div>
                     <h2>Product catalog</h2>
-                    <p id="products-status"></p>
+                    <p id="products-status" role="status"></p>
                 </div>
 
                 <button id="refresh-products-button"
@@ -112,6 +112,20 @@
                 </button>
             </div>
 
+            <div class="catalog-summary">
+                <div>Total products<strong id="total-count">—</strong></div>
+                <div>Available<strong id="available-count">—</strong></div>
+                <div>Sold<strong id="sold-count">—</strong></div>
+            </div>
+            <div class="catalog-tools">
+                <input id="product-search" type="search" placeholder="Search products..." aria-label="Search products" disabled>
+                <select id="availability-filter" aria-label="Filter availability" disabled>
+                    <option value="all">All products</option>
+                    <option value="available">Available</option>
+                    <option value="sold">Sold</option>
+                    <option value="unknown">Needs review</option>
+                </select>
+            </div>
             <div class="table-container">
                 <table class="products-table">
                     <thead>
@@ -119,7 +133,7 @@
                         <th>Product</th>
                         <th>Category</th>
                         <th>Price</th>
-                        <th>Stock</th>
+                        <th>Availability</th>
                     </tr>
                     </thead>
                     <tbody id="products-body"></tbody>
