@@ -127,407 +127,415 @@
     .hidden{display:none!important}
     @media(max-width:800px){.product-image img{object-fit:contain;padding:10px}.nav{align-items:flex-start;flex-wrap:wrap}.nav-links{gap:12px;flex-wrap:wrap;justify-content:flex-end}.nav-links .nav-extra{display:inline}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.category-grid{grid-template-columns:1fr}.category{min-height:145px}.craft{grid-template-columns:1fr;gap:28px}.craft-art{min-height:230px}.section-head{align-items:start;flex-direction:column}.cta-inner{align-items:flex-start;flex-direction:column}}
     @media(max-width:520px){.wrap{width:min(100% - 28px,1160px)}.topbar-inner{font-size:.72rem}.nav{padding:16px 0}.brand-mark{width:40px;height:40px}.brand-tag{font-size:.6rem}.nav-links{width:100%;justify-content:flex-start;gap:10px 16px}.nav-links a{font-size:.8rem}.nav-links .btn{padding:9px 11px;font-size:.8rem}.hero{padding:58px 0 62px}.hero p{font-size:1rem}.product-grid{grid-template-columns:1fr}.product-image{aspect-ratio:5/3}.section{padding:52px 0}}
+
+    .nav{padding:14px 0}.section{padding:38px 0}#miniatures{padding-top:24px}.section-head{margin-bottom:12px}.shop-tools{margin:12px 0 20px}.product-image .photo-open{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in;box-shadow:none;line-height:normal}.photo-open img{object-fit:contain;padding:0}.product-bottom{flex-wrap:wrap}.product-bottom button{flex:1}.btn:disabled{opacity:.55;cursor:default;transform:none}.shop-dialog{background:#1a1d1a;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(94vw,650px);max-height:90dvh;overflow:auto}.shop-dialog::backdrop{background:#000c}.dialog-head,.dialog-controls,.cart-line{display:flex;align-items:center;justify-content:space-between;gap:12px}.dialog-head h2{margin:0;font-size:1.4rem}.dialog-controls{margin-top:12px;flex-wrap:wrap}.gallery-dialog{width:min(96vw,1100px)}.gallery-stage{height:65dvh;overflow:auto;display:block;text-align:center;background:#0d0f0d;margin-top:12px;touch-action:pan-x pan-y}.gallery-stage img{display:block;margin:auto;width:100%;height:100%;object-fit:contain;max-width:none;cursor:zoom-in}.gallery-stage.zoom img{width:200%;height:200%;object-fit:contain;cursor:zoom-out}.cart-line{padding:12px 0;border-bottom:1px solid var(--line)}.cart-line span{flex:1}.cart-line button{flex:none}.cart-note{color:var(--muted);font-size:.9rem}.shop-dialog button{white-space:normal}.shop-tools label{color:var(--muted)}
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="wrap topbar-inner">
-      <span>Small-batch creations • Made for collectors & adventurers</span>
-      <a href="https://ebay.us/m/ytdVYb" target="_blank" rel="noopener noreferrer">Visit our eBay store ↗</a>
+
+<header class="wrap nav">
+  <a class="brand" href="#" aria-label="Like a Fish Foundry home">
+    <span class="brand-mark" aria-hidden="true">⚒</span>
+    <span><span class="brand-name">Like a Fish Foundry</span><span class="brand-tag">Bronze • Cast • Crafted</span></span>
+  </a>
+  <nav class="nav-links" aria-label="Main navigation">
+    <a href="#miniatures">Bronze Miniatures</a>
+    <a href="#custom-casting">Custom Casting</a>
+    <a href="#statues">Bronze Statues</a>
+    <a class="nav-extra" href="#about">About</a>
+    <a href="#contact">Contact</a><button class="btn" id="cart-open" type="button">Cart (<span id="cart-count">0</span>)</button>
+  </nav>
+</header>
+
+<main>
+
+
+  <section class="section shop-section" id="miniatures">
+    <div class="wrap">
+      <div class="section-head">
+        <div><div class="eyebrow">D&amp;D and tabletop collectibles</div><h2>Bronze Miniatures</h2></div>
+        <p>Handcrafted bronze miniatures for collectors and adventurers. Click any photograph to explore the details.</p>
+      </div>
+      <div class="shop-tools"><div class="search"><input id="shop-search" type="search" placeholder="Search miniatures and statues…" aria-label="Search products"></div><label><input id="available-only" type="checkbox"> Available only</label></div><div id="product-grid" class="product-grid" aria-live="polite">
+      <div class="empty"><h3>Loading current pieces…</h3><p>Loading the foundry catalog.</p></div>
     </div>
+    </div>
+  </section>
+
+
+
+  <section class="section shop-section" id="statues">
+    <div class="wrap">
+      <div class="section-head">
+        <div><div class="eyebrow">Sculptural pieces for display</div><h2>Bronze Statues</h2></div>
+        <p>Explore small bronze statues and collectible sculptures. We'll feature available pieces here as the statue catalog is added.</p>
+      </div>
+      <div id="statue-grid" class="product-grid" aria-live="polite">
+        <div class="empty"><h3>Loading bronze statues…</h3><p>Loading the foundry catalog.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="custom-casting">
+    <div class="wrap craft">
+      <div class="custom-showcase" id="custom-showcase">
+        <div class="craft-art" id="custom-showcase-placeholder">
+          <div><div class="emblem" aria-hidden="true">⚒</div><strong>Custom Bronze Miniatures</strong><small>Your STL • Cast in bronze</small></div>
+        </div>
+      </div>
+      <form class="upload-panel" id="quote-form">
+        <div class="eyebrow">Start a project</div>
+        <h3>Request a Casting Quote</h3>
+        <p>Upload your STL securely to request a casting quote. Your contact details and project notes will be connected to the quote request in the next setup step.</p>
+        <div class="form-field">
+          <label for="quote-name">Name *</label>
+          <input id="quote-name" name="name" type="text" autocomplete="name" required>
+        </div>
+        <div class="form-field">
+          <label for="quote-email">Email *</label>
+          <input id="quote-email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="form-field">
+          <label for="quote-file">STL file *</label>
+          <input id="quote-file" name="stl" type="file" accept=".stl,model/stl" required>
+          <small class="file-help">STL files only, up to 500 MB. Files are uploaded securely to private storage.</small>
+        </div>
+        <div class="form-field">
+          <label for="quote-quantity">Estimated quantity</label>
+          <select id="quote-quantity" name="quantity">
+            <option value="unsure">Not sure yet</option>
+            <option value="1">1 piece</option>
+            <option value="2-5">2–5 pieces</option>
+            <option value="6-20">6–20 pieces</option>
+            <option value="20+">More than 20 pieces</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="quote-message">Tell us about your project *</label>
+          <textarea id="quote-message" name="message" rows="4" placeholder="Dimensions, intended use, quantity, or questions…" required></textarea>
+        </div>
+        <button class="btn" id="quote-submit" type="submit">Upload STL ↗</button>
+        <div id="upload-progress" class="upload-progress hidden" aria-hidden="true"><div id="upload-progress-bar" class="upload-progress-bar"></div></div>
+        <p id="quote-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+  <section class="section" id="about">
+    <div class="wrap craft">
+      <div class="craft-art about-photo" aria-label="Molten bronze being poured at Like a Fish Foundry">
+        <img src="images/about/bronze-pour.webp" alt="Molten bronze being poured into an investment casting mold at Like a Fish Foundry">
+        <div class="about-photo-text"><div class="emblem" aria-hidden="true">⚒</div><strong>Like a Fish Foundry</strong><small>Made with imagination</small></div>
+      </div>
+      <div class="craft-copy">
+        <div class="eyebrow">A little about the foundry</div>
+        <h2>Craft for the curious.</h2>
+        <p>Whether you're building a campaign, collecting small sculptures, or bringing a custom idea to life, Like a Fish Foundry is about pieces with personality.</p>
+        <ul class="craft-list">
+          <li>Tabletop miniatures with character</li>
+          <li>Small bronze statues for display</li>
+          <li>Custom-cast projects and special requests</li>
+        </ul>
+        <a class="btn outline" href="about.html"> Our Story &amp; Process →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="contact">
+    <div class="wrap craft">
+      <div class="craft-copy">
+        <div class="eyebrow">Questions &amp; custom projects</div>
+        <h2>Have a question?</h2>
+        <p>Ask about a model, an existing piece, custom casting, or anything else. If you found an STL online, paste the link and tell us what you have in mind.</p>
+        <ul class="craft-list">
+          <li>Ask about a current bronze miniature or statue</li>
+          <li>Send a link to an STL you would like cast</li>
+          <li>Ask about sizing, quantities, or custom work</li>
+        </ul>
+      </div>
+      <form class="upload-panel" id="question-form">
+        <div class="eyebrow">Send a message</div>
+        <h3>Questions &amp; STL Links</h3>
+        <p>No file upload is required here. You can simply ask a question or include a link to an STL.</p>
+        <div class="form-field"><label for="question-name">Name *</label><input id="question-name" name="name" type="text" autocomplete="name" required></div>
+        <div class="form-field"><label for="question-email">Email *</label><input id="question-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="form-field"><label for="question-link">STL or model link <small>(optional)</small></label><input id="question-link" name="stlLink" type="url" inputmode="url" placeholder="https://..."></div>
+        <div class="form-field"><label for="question-message">Question or project details *</label><textarea id="question-message" name="message" rows="5" placeholder="What would you like to know?" required></textarea></div>
+        <button class="btn" id="question-submit" type="submit">Send Message ↗</button>
+        <p id="question-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>© <span id="year"></span> Like a Fish Foundry</span>
+    <span>Handcrafted bronze • Like a Fish Foundry</span>
   </div>
-  <header class="wrap nav">
-    <a class="brand" href="#" aria-label="Like a Fish Foundry home">
-      <span class="brand-mark" aria-hidden="true">⚒</span>
-      <span><span class="brand-name">Like a Fish Foundry</span><span class="brand-tag">Bronze • Cast • Crafted</span></span>
-    </a>
-    <nav class="nav-links" aria-label="Main navigation">
-      <a href="#miniatures">Bronze Miniatures</a>
-      <a href="#custom-casting">Custom Casting</a>
-      <a href="#statues">Bronze Statues</a>
-      <a class="nav-extra" href="#about">About</a>
-      <a class="btn" href="#contact">Contact</a>
-    </nav>
-  </header>
+</footer>
 
-  <main>
-    <section class="hero">
-      <div class="wrap">
-        <div class="eyebrow">Welcome to the foundry</div>
-        <h1>Bronze miniatures.<br><em>Crafted with character.</em></h1>
-        <p>Explore bronze D&amp;D miniatures and metal tabletop collectibles, discover bronze statues, or bring your own design to life with a custom casting request.</p>
-        <div class="hero-actions">
-          <a class="btn" href="#miniatures">Shop Bronze Miniatures ↓</a>
-          <a class="btn outline" href="#custom-casting">Upload an STL for a Quote ↗</a>
-        </div>
-        <div class="hero-note">D&amp;D metal miniatures <span>✦</span> Bronze statues <span>✦</span> Custom STL casting</div>
-      </div>
-    </section>
+<dialog id="photo-dialog" class="shop-dialog gallery-dialog"><div class="dialog-head"><h2 id="gallery-title">Photographs</h2><button type="button" class="btn outline" id="gallery-close">Close ×</button></div><div class="gallery-stage" id="gallery-stage"><img id="gallery-image" alt="Product photograph"></div><div class="dialog-controls"><button class="btn outline" id="gallery-prev" type="button">‹ Previous</button><span id="gallery-count"></span><button class="btn outline" id="gallery-zoom" type="button">Zoom in</button><button class="btn outline" id="gallery-next" type="button">Next ›</button></div></dialog>
+<dialog id="cart-dialog" class="shop-dialog"><div class="dialog-head"><h2>Your cart</h2><button class="btn outline" id="cart-close" type="button">Close ×</button></div><div id="cart-items"></div><p id="cart-total"></p><p class="cart-note">Checkout is coming soon. Adding a piece does not reserve it.</p><button class="btn" type="button" disabled>Checkout — coming soon</button></dialog>
+<script>
+  const PRODUCTS_ENDPOINT = "https://yftpljjbu5.execute-api.us-east-2.amazonaws.com/products";
+  const grid = document.getElementById("product-grid");
+  const statueGrid = document.getElementById("statue-grid");
+  document.getElementById("year").textContent = new Date().getFullYear();
+  let products = [];
 
-    <section class="section" id="collections">
-      <div class="wrap">
-        <div class="section-head">
-          <div><div class="eyebrow">Three ways to explore</div><h2>Find Your Next Favorite</h2></div>
-          <p>Shop our bronze miniature listings, explore statues and sculptures, or tell us about a custom design you'd like cast.</p>
-        </div>
-        <div class="category-grid">
-          <a class="category" href="#miniatures">
-            <div><div class="category-icon" aria-hidden="true">♜</div><h3>Bronze Miniatures</h3><p>Browse bronze D&amp;D miniatures and metal tabletop collectibles.</p></div><span class="arrow">↗</span>
-          </a>
-          <a class="category" href="#custom-casting">
-            <div><div class="category-icon" aria-hidden="true">⚒</div><h3>Custom Casting</h3><p>Upload an STL, request a quote, or start a conversation about your idea.</p></div><span class="arrow">↗</span>
-          </a>
-          <a class="category" href="#statues">
-            <div><div class="category-icon" aria-hidden="true">◈</div><h3>Bronze Statues</h3><p>Discover small bronze statues and sculptural display pieces.</p></div><span class="arrow">↗</span>
-          </a>
-        </div>
-      </div>
-    </section>
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  }
+  function safeImageUrl(value) {
+    try { const u = new URL(value); return u.protocol === "https:" ? u.href : ""; } catch { return ""; }
+  }
+  function formatPrice(product) {
+    if (product.price === null || product.price === undefined || product.price === "") return "Price unavailable";
+    try { return new Intl.NumberFormat("en-US", {style:"currency", currency: product.currency || "USD"}).format(Number(product.price)); }
+    catch { return `$${Number(product.price).toFixed(2)}`; }
+  }
+  function categoryLabel(category) {
+    if (category === "miniatures") return "Bronze Miniature";
+    if (category === "statues") return "Bronze Statue";
+    return "Foundry Piece";
+  }
+  function productCard(p) {
+    const images = Array.isArray(p.images) ? p.images.map(safeImageUrl).filter(Boolean) : [];
+    const first = images[0];
+    const media = first
+            ? `<button type="button" class="photo-open" aria-label="Enlarge photograph of ${escapeHtml(p.title)}"><img src="${escapeHtml(first)}" alt="${escapeHtml(p.title)}" loading="lazy" data-product-image></button>`
+            : `<div class="product-placeholder"><span class="sigil" aria-hidden="true">✧</span><small>Like a Fish Foundry</small></div>`;
+    const controls = images.length > 1 ? `<div class="image-nav"><button type="button" data-gallery-prev aria-label="Previous image">‹</button><button type="button" data-gallery-next aria-label="Next image">›</button></div><div class="image-count">1 / ${images.length}</div><div class="image-dots">${images.map((_,i)=>`<button type="button" class="image-dot${i===0?" active":""}" data-gallery-dot="${i}" aria-label="Show image ${i+1}"></button>`).join("")}</div>` : "";
+    return `<article class="product" data-images='${escapeHtml(JSON.stringify(images))}' data-image-index="0"><div class="product-image">${media}${controls}</div><div class="product-body"><span class="product-category">${categoryLabel(p.category)}</span><h3>${escapeHtml(p.title || "Foundry creation")}</h3><div class="product-bottom"><span class="price">${escapeHtml(formatPrice(p))}</span><button type="button" class="btn" data-add="${escapeHtml(p.id)}" ${p.availability!=="available"||cart.has(p.id)?"disabled":""}>${p.availability!=="available"?"Sold / unavailable":cart.has(p.id)?"Added to cart":"Add to cart"}</button></div></div></article>`;
+  }
+  function emptyState(message) {
+    return `<div class="empty"><h3>No pieces found</h3><p>${escapeHtml(message)}</p></div>`;
+  }
+  function render() {
+    const query = document.getElementById("shop-search").value.trim().toLowerCase();
+    const visible = products.filter(p => String(p.title||"").toLowerCase().includes(query) && (!document.getElementById("available-only").checked || p.availability === "available"));
+    const miniatures = visible.filter(p => p.category === "miniatures");
+    grid.innerHTML = miniatures.length ? miniatures.map(productCard).join("") : emptyState("No bronze miniatures are currently listed.");
+    const statues = visible.filter(p => p.category === "statues");
+    statueGrid.innerHTML = statues.length ? statues.map(productCard).join("") : emptyState("No bronze statues are currently listed.");
+  }
+  function changeGallery(card, nextIndex) {
+    let images = [];
+    try { images = JSON.parse(card.dataset.images || "[]"); } catch {}
+    if (!images.length) return;
+    const index = (nextIndex + images.length) % images.length;
+    card.dataset.imageIndex = String(index);
+    const img = card.querySelector("[data-product-image]");
+    if (img) img.src = images[index];
+    const count = card.querySelector(".image-count");
+    if (count) count.textContent = `${index + 1} / ${images.length}`;
+    card.querySelectorAll("[data-gallery-dot]").forEach(dot => dot.classList.toggle("active", Number(dot.dataset.galleryDot) === index));
+  }
+  document.addEventListener("click", event => {
+    const control = event.target.closest("[data-gallery-prev],[data-gallery-next],[data-gallery-dot]");
+    if (!control) return;
+    const card = control.closest(".product");
+    if (!card) return;
+    const current = Number(card.dataset.imageIndex || 0);
+    if (control.hasAttribute("data-gallery-prev")) changeGallery(card, current - 1);
+    else if (control.hasAttribute("data-gallery-next")) changeGallery(card, current + 1);
+    else changeGallery(card, Number(control.dataset.galleryDot));
+  });
 
-    <section class="section shop-section" id="miniatures">
-      <div class="wrap">
-        <div class="section-head">
-          <div><div class="eyebrow">D&amp;D and tabletop collectibles</div><h2>Bronze Miniatures</h2></div>
-          <p>Browse our current bronze D&amp;D miniatures and metal tabletop collectibles. Listings, prices, photos, and eBay purchase links are synchronized from our eBay store.</p>
-        </div>
-        <div id="product-grid" class="product-grid" aria-live="polite">
-          <div class="empty"><h3>Loading current pieces…</h3><p>Fetching the latest listings from our eBay store.</p></div>
-        </div>
-      </div>
-    </section>
+  async function loadProducts() {
+    try {
+      const response = await fetch(PRODUCTS_ENDPOINT, {headers:{"Accept":"application/json"}});
+      if (!response.ok) throw new Error(`Product API returned ${response.status}.`);
+      const feed = await response.json();
+      if (!feed || !Array.isArray(feed.products)) throw new Error("Product feed was not in the expected format.");
+      const allProducts = feed.products;
+      const customListing = allProducts.find(p => p.category === "custom");
+      products = allProducts.filter(p => p !== customListing);
 
-    <section class="section" id="custom-casting">
-      <div class="wrap craft">
-        <div class="custom-showcase" id="custom-showcase">
-          <div class="craft-art" id="custom-showcase-placeholder">
-            <div><div class="emblem" aria-hidden="true">⚒</div><strong>Custom Bronze Miniatures</strong><small>Your STL • Cast in bronze</small></div>
-          </div>
-        </div>
-        <form class="upload-panel" id="quote-form">
-          <div class="eyebrow">Start a project</div>
-          <h3>Request a Casting Quote</h3>
-          <p>Upload your STL securely to request a casting quote. Your contact details and project notes will be connected to the quote request in the next setup step.</p>
-          <div class="form-field">
-            <label for="quote-name">Name *</label>
-            <input id="quote-name" name="name" type="text" autocomplete="name" required>
-          </div>
-          <div class="form-field">
-            <label for="quote-email">Email *</label>
-            <input id="quote-email" name="email" type="email" autocomplete="email" required>
-          </div>
-          <div class="form-field">
-            <label for="quote-file">STL file *</label>
-            <input id="quote-file" name="stl" type="file" accept=".stl,model/stl" required>
-            <small class="file-help">STL files only, up to 500 MB. Files are uploaded securely to private storage.</small>
-          </div>
-          <div class="form-field">
-            <label for="quote-quantity">Estimated quantity</label>
-            <select id="quote-quantity" name="quantity">
-              <option value="unsure">Not sure yet</option>
-              <option value="1">1 piece</option>
-              <option value="2-5">2–5 pieces</option>
-              <option value="6-20">6–20 pieces</option>
-              <option value="20+">More than 20 pieces</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="quote-message">Tell us about your project *</label>
-            <textarea id="quote-message" name="message" rows="4" placeholder="Dimensions, intended use, quantity, or questions…" required></textarea>
-          </div>
-          <button class="btn" id="quote-submit" type="submit">Upload STL ↗</button>
-          <div id="upload-progress" class="upload-progress hidden" aria-hidden="true"><div id="upload-progress-bar" class="upload-progress-bar"></div></div>
-          <p id="quote-status" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    </section>
-
-    <section class="section shop-section" id="statues">
-      <div class="wrap">
-        <div class="section-head">
-          <div><div class="eyebrow">Sculptural pieces for display</div><h2>Bronze Statues</h2></div>
-          <p>Explore small bronze statues and collectible sculptures. We'll feature available pieces here as the statue catalog is added.</p>
-        </div>
-        <div id="statue-grid" class="product-grid" aria-live="polite">
-          <div class="empty"><h3>Loading bronze statues…</h3><p>Fetching the latest sculptural pieces from our eBay store.</p></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="about">
-      <div class="wrap craft">
-        <div class="craft-art about-photo" aria-label="Molten bronze being poured at Like a Fish Foundry">
-          <img src="images/about/bronze-pour.webp" alt="Molten bronze being poured into an investment casting mold at Like a Fish Foundry">
-          <div class="about-photo-text"><div class="emblem" aria-hidden="true">⚒</div><strong>Like a Fish Foundry</strong><small>Made with imagination</small></div>
-        </div>
-        <div class="craft-copy">
-          <div class="eyebrow">A little about the foundry</div>
-          <h2>Craft for the curious.</h2>
-          <p>Whether you're building a campaign, collecting small sculptures, or bringing a custom idea to life, Like a Fish Foundry is about pieces with personality.</p>
-          <ul class="craft-list">
-            <li>Tabletop miniatures with character</li>
-            <li>Small bronze statues for display</li>
-            <li>Custom-cast projects and special requests</li>
-          </ul>
-          <a class="btn outline" href="about.html"> Our Story &amp; Process →</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="contact">
-      <div class="wrap craft">
-        <div class="craft-copy">
-          <div class="eyebrow">Questions &amp; custom projects</div>
-          <h2>Have a question?</h2>
-          <p>Ask about a model, an existing piece, custom casting, or anything else. If you found an STL online, paste the link and tell us what you have in mind.</p>
-          <ul class="craft-list">
-            <li>Ask about a current bronze miniature or statue</li>
-            <li>Send a link to an STL you would like cast</li>
-            <li>Ask about sizing, quantities, or custom work</li>
-          </ul>
-        </div>
-        <form class="upload-panel" id="question-form">
-          <div class="eyebrow">Send a message</div>
-          <h3>Questions &amp; STL Links</h3>
-          <p>No file upload is required here. You can simply ask a question or include a link to an STL.</p>
-          <div class="form-field"><label for="question-name">Name *</label><input id="question-name" name="name" type="text" autocomplete="name" required></div>
-          <div class="form-field"><label for="question-email">Email *</label><input id="question-email" name="email" type="email" autocomplete="email" required></div>
-          <div class="form-field"><label for="question-link">STL or model link <small>(optional)</small></label><input id="question-link" name="stlLink" type="url" inputmode="url" placeholder="https://..."></div>
-          <div class="form-field"><label for="question-message">Question or project details *</label><textarea id="question-message" name="message" rows="5" placeholder="What would you like to know?" required></textarea></div>
-          <button class="btn" id="question-submit" type="submit">Send Message ↗</button>
-          <p id="question-status" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="wrap footer-inner">
-      <span>© <span id="year"></span> Like a Fish Foundry</span>
-      <span>Purchases and checkout are handled on <a href="https://ebay.us/m/ytdVYb" target="_blank" rel="noopener noreferrer">eBay</a>.</span>
-    </div>
-  </footer>
-
-  <script>
-    const EBAY_STORE_URL = "https://ebay.us/m/ytdVYb";
-    const PRODUCTS_ENDPOINT = "https://yftpljjbu5.execute-api.us-east-2.amazonaws.com/products";
-    const grid = document.getElementById("product-grid");
-    const statueGrid = document.getElementById("statue-grid");
-    document.getElementById("year").textContent = new Date().getFullYear();
-    let products = [];
-
-    function escapeHtml(value) {
-      return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-    }
-    function safeEbayUrl(value) {
-      try {
-        const u = new URL(value);
-        return u.protocol === "https:" && (u.hostname === "ebay.com" || u.hostname.endsWith(".ebay.com") || u.hostname === "ebay.us") ? u.href : EBAY_STORE_URL;
-      } catch { return EBAY_STORE_URL; }
-    }
-    function safeImageUrl(value) {
-      try { const u = new URL(value); return u.protocol === "https:" ? u.href : ""; } catch { return ""; }
-    }
-    function formatPrice(product) {
-      if (product.price === null || product.price === undefined || product.price === "") return "View on eBay";
-      try { return new Intl.NumberFormat("en-US", {style:"currency", currency: product.currency || "USD"}).format(Number(product.price)); }
-      catch { return `$${Number(product.price).toFixed(2)}`; }
-    }
-    function categoryLabel(category) {
-      if (category === "miniatures") return "Bronze Miniature";
-      if (category === "statues") return "Bronze Statue";
-      return "Foundry Piece";
-    }
-    function productCard(p) {
-      const images = Array.isArray(p.images) ? p.images.map(safeImageUrl).filter(Boolean) : [];
-      const first = images[0];
-      const media = first
-        ? `<img src="${escapeHtml(first)}" alt="${escapeHtml(p.title)}" loading="lazy" data-product-image>`
-        : `<div class="product-placeholder"><span class="sigil" aria-hidden="true">✧</span><small>Like a Fish Foundry</small></div>`;
-      const controls = images.length > 1 ? `<div class="image-nav"><button type="button" data-gallery-prev aria-label="Previous image">‹</button><button type="button" data-gallery-next aria-label="Next image">›</button></div><div class="image-count">1 / ${images.length}</div><div class="image-dots">${images.map((_,i)=>`<button type="button" class="image-dot${i===0?" active":""}" data-gallery-dot="${i}" aria-label="Show image ${i+1}"></button>`).join("")}</div>` : "";
-      return `<article class="product" data-images='${escapeHtml(JSON.stringify(images))}' data-image-index="0"><div class="product-image">${media}${controls}</div><div class="product-body"><span class="product-category">${categoryLabel(p.category)}</span><h3>${escapeHtml(p.title || "Foundry creation")}</h3><div class="product-bottom"><span class="price">${escapeHtml(formatPrice(p))}</span><a class="btn" href="${escapeHtml(safeEbayUrl(p.ebayUrl))}" target="_blank" rel="noopener noreferrer">View on eBay ↗</a></div></div></article>`;
-    }
-    function emptyState(message) {
-      return `<div class="empty"><h3>No pieces found</h3><p>${escapeHtml(message)}</p><a class="btn" href="${EBAY_STORE_URL}" target="_blank" rel="noopener noreferrer">Browse eBay Store ↗</a></div>`;
-    }
-    function render() {
-      const miniatures = products.filter(p => p.category === "miniatures");
-      grid.innerHTML = miniatures.length ? miniatures.map(productCard).join("") : emptyState("No bronze miniatures are currently listed.");
-      const statues = products.filter(p => p.category === "statues");
-      statueGrid.innerHTML = statues.length ? statues.map(productCard).join("") : emptyState("No bronze statues are currently listed.");
-    }
-    function changeGallery(card, nextIndex) {
-      let images = [];
-      try { images = JSON.parse(card.dataset.images || "[]"); } catch {}
-      if (!images.length) return;
-      const index = (nextIndex + images.length) % images.length;
-      card.dataset.imageIndex = String(index);
-      const img = card.querySelector("[data-product-image]");
-      if (img) img.src = images[index];
-      const count = card.querySelector(".image-count");
-      if (count) count.textContent = `${index + 1} / ${images.length}`;
-      card.querySelectorAll("[data-gallery-dot]").forEach(dot => dot.classList.toggle("active", Number(dot.dataset.galleryDot) === index));
-    }
-    document.addEventListener("click", event => {
-      const control = event.target.closest("[data-gallery-prev],[data-gallery-next],[data-gallery-dot]");
-      if (!control) return;
-      const card = control.closest(".product");
-      if (!card) return;
-      const current = Number(card.dataset.imageIndex || 0);
-      if (control.hasAttribute("data-gallery-prev")) changeGallery(card, current - 1);
-      else if (control.hasAttribute("data-gallery-next")) changeGallery(card, current + 1);
-      else changeGallery(card, Number(control.dataset.galleryDot));
-    });
-
-    async function loadProducts() {
-      try {
-        const response = await fetch(PRODUCTS_ENDPOINT, {headers:{"Accept":"application/json"}});
-        if (!response.ok) throw new Error(`Product API returned ${response.status}.`);
-        const feed = await response.json();
-        if (!feed || !Array.isArray(feed.products)) throw new Error("Product feed was not in the expected format.");
-        const allProducts = feed.products;
-        const customListing = allProducts.find(p => /custom\s+bronze\s+miniature/i.test(p.title || ""));
-        products = allProducts.filter(p => p !== customListing);
-
-        if (customListing && Array.isArray(customListing.images) && customListing.images.length) {
-          const showcase = document.getElementById("custom-showcase");
-          const image = safeImageUrl(customListing.images[0]);
-          if (showcase && image) {
-            showcase.innerHTML = `<div class="custom-caption"><strong>Turn your STL into bronze.</strong><small>Upload your model to request a custom casting quote.</small></div><img src="${escapeHtml(image)}" alt="Example of a custom bronze miniature cast by Like a Fish Foundry">`;
-          }
+      if (customListing && Array.isArray(customListing.images) && customListing.images.length) {
+        const showcase = document.getElementById("custom-showcase");
+        const image = safeImageUrl(customListing.images[0]);
+        if (showcase && image) {
+          showcase.innerHTML = `<div class="custom-caption"><strong>Turn your STL into bronze.</strong><small>Upload your model to request a custom casting quote.</small></div><img src="${escapeHtml(image)}" alt="Example of a custom bronze miniature cast by Like a Fish Foundry">`;
         }
-
-        render();
-      } catch (error) {
-        console.error("Unable to load eBay products:", error);
-        grid.innerHTML = `<div class="empty"><h3>Current listings are temporarily unavailable</h3><p>You can still browse and purchase everything directly from our eBay store.</p><a class="btn" href="${EBAY_STORE_URL}" target="_blank" rel="noopener noreferrer">Browse eBay Store ↗</a></div>`;
-        statueGrid.innerHTML = `<div class="empty"><h3>Visit our eBay store</h3><p>Our live catalog could not be loaded right now.</p><a class="btn" href="${EBAY_STORE_URL}" target="_blank" rel="noopener noreferrer">See Current Listings ↗</a></div>`;
       }
+
+      catalogReady = true;
+      render();
+      renderCart();
+    } catch (error) {
+      console.error("Unable to load products:", error);
+      grid.innerHTML = emptyState("Catalog temporarily unavailable. Please refresh to try again.");
+      statueGrid.innerHTML = emptyState("Catalog temporarily unavailable.");
     }
+  }
 
-    const QUESTION_ENDPOINT = "https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/question";
-    const questionForm = document.getElementById("question-form");
-    const questionSubmit = document.getElementById("question-submit");
-    const questionStatus = document.getElementById("question-status");
+  const QUESTION_ENDPOINT = "https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/question";
+  const questionForm = document.getElementById("question-form");
+  const questionSubmit = document.getElementById("question-submit");
+  const questionStatus = document.getElementById("question-status");
 
-    questionForm?.addEventListener("submit", async event => {
-      event.preventDefault();
-      questionSubmit.disabled = true;
-      questionStatus.textContent = "Sending your message…";
-      const data = new FormData(questionForm);
-      try {
-        const response = await fetch(QUESTION_ENDPOINT, {
-          method: "POST",
-          headers: {"Content-Type":"application/json"},
-          body: JSON.stringify({
-            name: String(data.get("name") || "").trim(),
-            email: String(data.get("email") || "").trim(),
-            stlLink: String(data.get("stlLink") || "").trim(),
-            message: String(data.get("message") || "").trim()
-          })
-        });
-        if (!response.ok) throw new Error(`Question API returned ${response.status}.`);
-        questionForm.reset();
-        questionStatus.textContent = "Thanks! Your message has been sent.";
-      } catch (error) {
-        console.error("Unable to send question:", error);
-        questionStatus.textContent = "We couldn't send that message yet. Please try again later.";
-      } finally {
-        questionSubmit.disabled = false;
-      }
-    });
-
-    const STL_UPLOAD_ENDPOINT = "https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/stl-upload";
-    const QUOTE_SUBMIT_ENDPOINT = "https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/quote";
-    const MAX_STL_SIZE = 500 * 1024 * 1024;
-    const quoteForm = document.getElementById("quote-form");
-    const quoteFile = document.getElementById("quote-file");
-    const quoteSubmit = document.getElementById("quote-submit");
-    const quoteStatus = document.getElementById("quote-status");
-    const progress = document.getElementById("upload-progress");
-    const progressBar = document.getElementById("upload-progress-bar");
-
-    function uploadStl(url, file) {
-      return new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("PUT", url);
-        xhr.setRequestHeader("Content-Type", "model/stl");
-        xhr.upload.addEventListener("progress", event => {
-          if (!event.lengthComputable) return;
-          const percent = Math.round((event.loaded / event.total) * 100);
-          progressBar.style.width = `${percent}%`;
-          quoteStatus.textContent = `Uploading STL… ${percent}%`;
-        });
-        xhr.addEventListener("load", () => {
-          if (xhr.status >= 200 && xhr.status < 300) resolve();
-          else reject(new Error(`S3 upload failed (${xhr.status}).`));
-        });
-        xhr.addEventListener("error", () => reject(new Error("The STL upload could not be completed.")));
-        xhr.send(file);
+  questionForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    questionSubmit.disabled = true;
+    questionStatus.textContent = "Sending your message…";
+    const data = new FormData(questionForm);
+    try {
+      const response = await fetch(QUESTION_ENDPOINT, {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          name: String(data.get("name") || "").trim(),
+          email: String(data.get("email") || "").trim(),
+          stlLink: String(data.get("stlLink") || "").trim(),
+          message: String(data.get("message") || "").trim()
+        })
       });
+      if (!response.ok) throw new Error(`Question API returned ${response.status}.`);
+      questionForm.reset();
+      questionStatus.textContent = "Thanks! Your message has been sent.";
+    } catch (error) {
+      console.error("Unable to send question:", error);
+      questionStatus.textContent = "We couldn't send that message yet. Please try again later.";
+    } finally {
+      questionSubmit.disabled = false;
     }
+  });
 
-    quoteForm.addEventListener("submit", async event => {
-      event.preventDefault();
-      const file = quoteFile.files[0];
-      if (!file) { quoteStatus.textContent = "Please choose an STL file."; return; }
-      if (!file.name.toLowerCase().endsWith(".stl")) { quoteStatus.textContent = "Please choose a file ending in .stl."; return; }
-      if (file.size <= 0 || file.size > MAX_STL_SIZE) { quoteStatus.textContent = "STL files must be 500 MB or smaller."; return; }
+  const STL_UPLOAD_ENDPOINT = "https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/stl-upload";
+  const QUOTE_SUBMIT_ENDPOINT = "https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/quote";
+  const MAX_STL_SIZE = 500 * 1024 * 1024;
+  const quoteForm = document.getElementById("quote-form");
+  const quoteFile = document.getElementById("quote-file");
+  const quoteSubmit = document.getElementById("quote-submit");
+  const quoteStatus = document.getElementById("quote-status");
+  const progress = document.getElementById("upload-progress");
+  const progressBar = document.getElementById("upload-progress-bar");
 
-      quoteSubmit.disabled = true;
-      quoteFile.disabled = true;
-      progress.classList.remove("hidden");
-      progressBar.style.width = "0%";
-      quoteStatus.textContent = "Preparing secure upload…";
-
-      try {
-        const response = await fetch(STL_UPLOAD_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileName: file.name, fileSize: file.size })
-        });
-        const result = await response.json();
-        if (!response.ok || !result.uploadUrl) throw new Error(result.error || "Unable to prepare the STL upload.");
-
-        await uploadStl(result.uploadUrl, file);
-        quoteForm.dataset.uploadId = result.uploadId || "";
-        quoteForm.dataset.objectKey = result.objectKey || "";
-        progressBar.style.width = "100%";
-        quoteStatus.textContent = "STL uploaded. Sending your quote request…";
-
-        const quoteResponse = await fetch(QUOTE_SUBMIT_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: document.getElementById("quote-name").value.trim(),
-            email: document.getElementById("quote-email").value.trim(),
-            quantity: document.getElementById("quote-quantity").value,
-            message: document.getElementById("quote-message").value.trim(),
-            uploadId: result.uploadId || "",
-            objectKey: result.objectKey || "",
-            originalFileName: file.name,
-            fileSize: file.size
-          })
-        });
-
-        let quoteResult = {};
-        try { quoteResult = await quoteResponse.json(); } catch {}
-        if (!quoteResponse.ok || !quoteResult.success) {
-          throw new Error(quoteResult.error || "The STL uploaded, but the quote request could not be sent. Please try again.");
-        }
-
-        quoteStatus.textContent = "Quote request sent successfully! We'll review your STL and project details and get back to you.";
-        quoteSubmit.textContent = "Quote Request Sent ✓";
-        quoteForm.reset();
-      } catch (error) {
-        console.error(error);
-        progressBar.style.width = "0%";
-        quoteStatus.textContent = error.message || "Upload failed. Please try again.";
-      } finally {
-        quoteSubmit.disabled = false;
-        quoteFile.disabled = false;
-      }
+  function uploadStl(url, file) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", url);
+      xhr.setRequestHeader("Content-Type", "model/stl");
+      xhr.upload.addEventListener("progress", event => {
+        if (!event.lengthComputable) return;
+        const percent = Math.round((event.loaded / event.total) * 100);
+        progressBar.style.width = `${percent}%`;
+        quoteStatus.textContent = `Uploading STL… ${percent}%`;
+      });
+      xhr.addEventListener("load", () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve();
+        else reject(new Error(`S3 upload failed (${xhr.status}).`));
+      });
+      xhr.addEventListener("error", () => reject(new Error("The STL upload could not be completed.")));
+      xhr.send(file);
     });
-    loadProducts();
-  </script>
+  }
+
+  quoteForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const file = quoteFile.files[0];
+    if (!file) { quoteStatus.textContent = "Please choose an STL file."; return; }
+    if (!file.name.toLowerCase().endsWith(".stl")) { quoteStatus.textContent = "Please choose a file ending in .stl."; return; }
+    if (file.size <= 0 || file.size > MAX_STL_SIZE) { quoteStatus.textContent = "STL files must be 500 MB or smaller."; return; }
+
+    quoteSubmit.disabled = true;
+    quoteFile.disabled = true;
+    progress.classList.remove("hidden");
+    progressBar.style.width = "0%";
+    quoteStatus.textContent = "Preparing secure upload…";
+
+    try {
+      const response = await fetch(STL_UPLOAD_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: file.name, fileSize: file.size })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.uploadUrl) throw new Error(result.error || "Unable to prepare the STL upload.");
+
+      await uploadStl(result.uploadUrl, file);
+      quoteForm.dataset.uploadId = result.uploadId || "";
+      quoteForm.dataset.objectKey = result.objectKey || "";
+      progressBar.style.width = "100%";
+      quoteStatus.textContent = "STL uploaded. Sending your quote request…";
+
+      const quoteResponse = await fetch(QUOTE_SUBMIT_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("quote-name").value.trim(),
+          email: document.getElementById("quote-email").value.trim(),
+          quantity: document.getElementById("quote-quantity").value,
+          message: document.getElementById("quote-message").value.trim(),
+          uploadId: result.uploadId || "",
+          objectKey: result.objectKey || "",
+          originalFileName: file.name,
+          fileSize: file.size
+        })
+      });
+
+      let quoteResult = {};
+      try { quoteResult = await quoteResponse.json(); } catch {}
+      if (!quoteResponse.ok || !quoteResult.success) {
+        throw new Error(quoteResult.error || "The STL uploaded, but the quote request could not be sent. Please try again.");
+      }
+
+      quoteStatus.textContent = "Quote request sent successfully! We'll review your STL and project details and get back to you.";
+      quoteSubmit.textContent = "Quote Request Sent ✓";
+      quoteForm.reset();
+    } catch (error) {
+      console.error(error);
+      progressBar.style.width = "0%";
+      quoteStatus.textContent = error.message || "Upload failed. Please try again.";
+    } finally {
+      quoteSubmit.disabled = false;
+      quoteFile.disabled = false;
+    }
+  });
+
+  let catalogReady = false;
+  let cart = new Set();
+  try { const saved = JSON.parse(localStorage.getItem("foundry-cart-dev") || "[]"); if(Array.isArray(saved)) cart = new Set(saved.filter(x=>typeof x==="string")); } catch {}
+  const byId = id => document.getElementById(id);
+  function persistCart(){try{localStorage.setItem("foundry-cart-dev",JSON.stringify([...cart]));}catch{}}
+  function renderCart(){
+    byId("cart-count").textContent=cart.size;
+    const items=byId("cart-items"); items.replaceChildren(); let total=0;
+    for(const id of cart){
+      const p=products.find(x=>x.id===id); const valid=p?.availability==="available" && Number.isFinite(Number(p.price)) && p.price!==null && p.price!=="";
+      const row=document.createElement("div"); row.className="cart-line";
+      const label=document.createElement("span"); label.textContent=p ? `${p.title} — ${valid?formatPrice(p):"Unavailable"}` : catalogReady?"Piece no longer listed":"Catalog not loaded";
+      if(valid) total+=Number(p.price);
+      const remove=document.createElement("button"); remove.type="button"; remove.className="btn outline"; remove.textContent="Remove"; remove.onclick=()=>{cart.delete(id);persistCart();renderCart();if(catalogReady)render();}; row.append(label,remove);items.append(row);
+    }
+    if(!cart.size) items.textContent="Your cart is empty.";
+    byId("cart-total").textContent=`Available subtotal: ${new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(total)}`;
+  }
+  byId("cart-open").onclick=()=>{renderCart();byId("cart-dialog").showModal();};
+  byId("cart-close").onclick=()=>byId("cart-dialog").close();
+  byId("shop-search").oninput=()=>{if(catalogReady)render();};
+  byId("available-only").onchange=()=>{if(catalogReady)render();};
+  let galleryImages=[], galleryIndex=0;
+  function showGalleryImage(){
+    byId("gallery-stage").classList.remove("zoom");byId("gallery-stage").scrollTo(0,0);byId("gallery-zoom").textContent="Zoom in";
+    byId("gallery-image").src=galleryImages[galleryIndex];byId("gallery-count").textContent=`${galleryIndex+1} / ${galleryImages.length}`;
+    byId("gallery-prev").disabled=byId("gallery-next").disabled=galleryImages.length<2;
+  }
+  function stepGallery(n){if(!galleryImages.length)return;galleryIndex=(galleryIndex+n+galleryImages.length)%galleryImages.length;showGalleryImage();}
+  function zoomGallery(){const zoom=byId("gallery-stage").classList.toggle("zoom");byId("gallery-zoom").textContent=zoom?"Zoom out":"Zoom in";}
+  byId("gallery-close").onclick=()=>byId("photo-dialog").close();byId("gallery-prev").onclick=()=>stepGallery(-1);byId("gallery-next").onclick=()=>stepGallery(1);byId("gallery-zoom").onclick=zoomGallery;byId("gallery-image").onclick=zoomGallery;
+  byId("photo-dialog").addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();stepGallery(e.key==="ArrowLeft"?-1:1);}});
+  let touchStart=null;
+  byId("gallery-stage").addEventListener("touchstart",e=>{touchStart=e.touches.length===1&&!byId("gallery-stage").classList.contains("zoom")?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});
+  byId("gallery-stage").addEventListener("touchend",e=>{if(!touchStart)return;const t=e.changedTouches[0],dx=t.clientX-touchStart[0],dy=t.clientY-touchStart[1];touchStart=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)stepGallery(dx<0?1:-1);},{passive:true});
+  document.addEventListener("click",e=>{
+    const add=e.target.closest("[data-add]");if(add){const p=products.find(x=>x.id===add.dataset.add);if(p?.availability==="available"){cart.add(p.id);persistCart();renderCart();add.disabled=true;add.textContent="Added to cart";}return;}
+    const photo=e.target.closest(".photo-open");if(!photo)return;const card=photo.closest(".product");try{galleryImages=JSON.parse(card.dataset.images);}catch{return;}if(!galleryImages.length)return;galleryIndex=Number(card.dataset.imageIndex)||0;byId("gallery-title").textContent=card.querySelector("h3").textContent;showGalleryImage();byId("photo-dialog").showModal();
+  });
+  renderCart();
+
+  loadProducts();
+</script>
 </body>
 </html>
