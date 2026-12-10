@@ -197,4 +197,48 @@ button:disabled {
     h2 {
         font-size: 25px;
     }
+
+    #products-panel {
+        margin-top: 24px;
+    }
+
+    .products-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .products-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .products-table th,
+    .products-table td {
+        padding: 14px 12px;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+    }
+
+    .products-table th {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .products-table tbody tr:hover {
+        background: rgba(128, 128, 128, 0.07);
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
 }

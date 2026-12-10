@@ -69,8 +69,8 @@
                 <h3>Products</h3>
                 <p>Manage miniatures, statues, photographs,
                     prices and inventory.</p>
-                <button disabled>Manage products</button>
-                <small>Coming next</small>
+                <button id="manage-products-button">Manage products</button>
+                <small>Development catalog</small>
             </article>
 
             <article class="panel">
@@ -98,6 +98,34 @@
             </article>
 
         </div>
+
+        <section id="products-panel" class="panel" hidden>
+            <div class="products-heading">
+                <div>
+                    <h2>Product catalog</h2>
+                    <p id="products-status"></p>
+                </div>
+
+                <button id="refresh-products-button"
+                        class="secondary">
+                    Refresh
+                </button>
+            </div>
+
+            <div class="table-container">
+                <table class="products-table">
+                    <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                    </tr>
+                    </thead>
+                    <tbody id="products-body"></tbody>
+                </table>
+            </div>
+        </section>
 
         <div class="notice">
             Development version — product and order
