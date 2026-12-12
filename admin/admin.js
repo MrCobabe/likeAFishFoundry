@@ -359,6 +359,7 @@ function openEditor(product = null) {
     ).checked = true;
 
     element("delete-product-button").hidden = !product;
+    element("cast-another-button").hidden = !product;
 
     element("editor-message").textContent = "";
 
@@ -407,7 +408,7 @@ function setEditorBusy(busy) {
     editorBusy = busy;
 
     for (const control of element("product-form").elements) {
-        control.disabled = busy || (reserved() && control.id !== "cancel-editor-button" && control.id !== "photo-refresh") || (purchased() && (control.name === "availability" || control.id === "delete-product-button"));
+        control.disabled = busy || (reserved() && control.id !== "cancel-editor-button" && control.id !== "photo-refresh" && control.id !== "cast-another-button") || (purchased() && (control.name === "availability" || control.id === "delete-product-button"));
     }
 
     element("back-to-products").disabled = busy;
@@ -531,6 +532,26 @@ async function saveProduct(event) {
         setEditorBusy(false);
     }
 }
+
+// Prepare a separate draft using only editable listing fields.
+function castAnother() {
+    if (editorBusy || !editingProduct?.id) return;
+    if (!window.confirm("Prepare a new draft from the saved product details? Unsaved edits will be discarded. Photographs and sales history will not be copied.")) return;
+    const source = editingProduct;
+    const price = typeof source.price === "object" ? source.price?.value : source.price;
+    openEditor();
+    element("editor-title").value = source.title ?? "";
+    element("editor-description").value = source.description ?? "";
+    element("editor-category").value = source.category ?? "miniatures";
+    element("editor-price").value = price ?? "";
+    element("weight-lbs").value = source.weightOz == null ? "" : Math.floor(source.weightOz / 16);
+    element("weight-oz").value = source.weightOz == null ? "" : source.weightOz % 16;
+    element("shipping-override").value = source.shippingOverrideCents == null ? "" : (source.shippingOverrideCents / 100).toFixed(2);
+    element("editor-heading").textContent = "Cast another — new draft";
+    element("editor-message").textContent = "Review the description and weight for this casting. Save the draft to add new photographs.";
+}
+
+element("cast-another-button").addEventListener("click", castAnother);
 
 async function deleteProduct() {
     if (editorBusy || reserved() || purchased() || !editingProduct?.id) return;
