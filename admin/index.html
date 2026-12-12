@@ -93,8 +93,8 @@
                 <h3>Store settings</h3>
                 <p>Configure payments, shipping
                     and storefront preferences.</p>
-                <button disabled>Store settings</button>
-                <small>Coming soon</small>
+                <button id="settings-open">Store settings</button>
+                <small>Shipping configuration</small>
             </article>
 
         </div>
@@ -147,7 +147,16 @@
             </div>
         </section>
 
-        <section id="product-editor" hidden>
+        <section id="settings-panel" class="panel details-panel" hidden>
+<div class="products-heading"><h2>Shipping settings</h2><button id="settings-close" class="secondary">Back to dashboard</button></div>
+<p>Adjust estimated USPS shipping charges by total packed weight.</p>
+<form id="settings-form"><fieldset id="settings-fields" disabled>
+<div class="editor-fields"><div><label for="pack-weight">Packaging allowance (oz)</label><input id="pack-weight" type="number" min="0" step="any" required></div><div><label for="handling-fee">Handling fee ($)</label><input id="handling-fee" type="number" min="0" step="0.01" required></div></div>
+<div class="table-container"><table class="products-table"><thead><tr><th>Maximum packed oz</th><th>Charge ($)</th><th></th></tr></thead><tbody id="rate-rows"></tbody></table></div>
+<button type="button" id="rate-add" class="secondary">+ Add bracket</button>
+<h3>Test calculation</h3><label for="test-weight">Combined product weight (oz)</label><input id="test-weight" type="number" min="0" step="any" value="20"><p id="shipping-preview" role="status"></p>
+<button type="submit">Save shipping settings</button></fieldset></form><p id="settings-message" role="status"></p></section>
+<section id="product-editor" hidden>
 
             <div class="page-heading">
                 <div>
@@ -237,7 +246,11 @@
                                   rows="10"
                                   maxlength="50000"></textarea>
 
-                        <label>Availability</label>
+                        <h3>Shipping information</h3>
+<div class="editor-fields"><div><label for="weight-lbs">Pounds</label><input id="weight-lbs" type="number" min="0" step="1"></div><div><label for="weight-oz">Ounces</label><input id="weight-oz" type="number" min="0" max="15.999" step="any"></div></div>
+<label for="shipping-override">Shipping override (USD, optional)</label><input id="shipping-override" type="number" min="0" step="0.01" placeholder="Use store rates">
+<small>Leave weight blank if not yet measured. Packaging is added at checkout.</small>
+<label>Availability</label>
 
                         <div class="toggle-group">
                             <label class="toggle-option">

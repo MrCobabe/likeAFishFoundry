@@ -572,3 +572,5 @@ button.danger:hover:not(:disabled) {
 #photo-dialog { background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; max-width:96vw; max-height:95vh; padding:12px; overflow:auto; }
 #photo-dialog::backdrop { background:rgba(0,0,0,.85); }
 #photo-full { display:block; max-width:100%; height:auto; margin-top:12px; }
+
+#settings-fields {border:0;padding:0;margin:0;min-width:0;} #settings-panel p {min-height:0;} #settings-panel .products-table input {min-width:90px;} #rate-add {margin:16px 0;} #settings-panel {margin-top:24px;}

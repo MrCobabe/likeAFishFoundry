@@ -231,6 +231,8 @@ onSessionExpired(() => {
     element("user-email").textContent = "";
 
     requestVersion++;
+    settingsVersion++;
+    element("settings-panel").hidden = true;
 
     resetPhotos();
     editingProduct = null;
@@ -271,6 +273,8 @@ async function start() {
 
 function readEditor() {
     return {
+        weightOz: (element("weight-lbs").value === "" && element("weight-oz").value === "") ? null : Number(element("weight-lbs").value)*16 + Number(element("weight-oz").value),
+        shippingOverrideCents: element("shipping-override").value === "" ? null : Math.round(Number(element("shipping-override").value)*100),
         title: element("editor-title").value.trim(),
         category: element("editor-category").value,
         price: Number(element("editor-price").value),
@@ -321,6 +325,9 @@ function openEditor(product = null) {
         : product?.price;
 
     element("editor-price").value = price ?? "";
+    element("weight-lbs").value = product?.weightOz == null ? "" : Math.floor(product.weightOz/16);
+    element("weight-oz").value = product?.weightOz == null ? "" : product.weightOz%16;
+    element("shipping-override").value = product?.shippingOverrideCents == null ? "" : (product.shippingOverrideCents/100).toFixed(2);
 
     const productAvailability = product
         ? availability(product)
@@ -473,6 +480,7 @@ async function saveProduct(event) {
         return;
     }
 
+    if (data.weightOz !== null && (!Number.isFinite(data.weightOz) || data.weightOz <= 0)) { message.textContent = "Enter a positive weight or leave both weight fields blank."; return; }
     const existingId = editingProduct?.id ?? null;
 
     setEditorBusy(true);
@@ -574,7 +582,7 @@ element("delete-product-button").addEventListener(
 );
 
 window.addEventListener("beforeunload", event => {
-    if (editorIsDirty() || editorBusy) {
+    if (editorIsDirty() || editorBusy || settingsDirty() || settingsBusy) {
         event.preventDefault();
         event.returnValue = "";
     }
@@ -770,4 +778,22 @@ element("photo-refresh").addEventListener("click", loadPhotos);
 element("photo-close").addEventListener("click", () => element("photo-dialog").close());
 element("photo-dialog").addEventListener("close", () => element("photo-full").removeAttribute("src"));
 
+let settingsVersion = 0, settingsBusy = false, settingsOriginal = null, settingsRevision = null;
+const settingsUrl = ADMIN_PRODUCTS_ENDPOINT.replace(/products$/, "settings/shipping");
+function shippingData() {
+    const rows = [...element("rate-rows").children];
+    const num = input => input.value === "" ? NaN : Number(input.value);
+    return { packagingWeightOz: num(element("pack-weight")), handlingFeeCents: Math.round(num(element("handling-fee"))*100), rates: rows.map(row => {const [w,p] = row.querySelectorAll("input"); return {maxWeightOz:num(w),priceCents:Math.round(num(p)*100)};}).sort((a,b)=>a.maxWeightOz-b.maxWeightOz) };
+}
+function settingsDirty(){return !element("settings-panel").hidden && settingsOriginal !== null && JSON.stringify(shippingData()) !== settingsOriginal;}
+function validShipping(s){return Number.isFinite(s.packagingWeightOz)&&s.packagingWeightOz>=0&&s.packagingWeightOz<=320&&Number.isSafeInteger(s.handlingFeeCents)&&s.handlingFeeCents>=0&&s.handlingFeeCents<=100000&&s.rates.length>0&&s.rates.length<=30&&s.rates.every((r,i)=>Number.isFinite(r.maxWeightOz)&&r.maxWeightOz>0&&r.maxWeightOz<=1120&&Number.isSafeInteger(r.priceCents)&&r.priceCents>=0&&r.priceCents<=100000&&(!i||r.maxWeightOz>s.rates[i-1].maxWeightOz));}
+function previewShipping(){const s=shippingData(), w=Number(element("test-weight").value); const total=w+s.packagingWeightOz; const rate=s.rates.find(r=>r.maxWeightOz>=total); element("shipping-preview").textContent=!validShipping(s)||!Number.isFinite(w)||w<=0?"Enter valid rates and a positive test weight.":`${total.toFixed(2)} oz packed — ${rate?"$"+((rate.priceCents+s.handlingFeeCents)/100).toFixed(2):"Custom quote"}`;}
+function addRate(w="",p=""){const row=document.createElement("tr"); for(const [v,step,label] of [[w,"any","Maximum weight in ounces"],[p,"0.01","Shipping charge in dollars"]]){const input=document.createElement("input");input.type="number";input.min="0";input.step=step;input.required=true;input.value=v;input.setAttribute("aria-label",label);row.insertCell().append(input);} const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent="Remove";b.onclick=()=>{row.remove();previewShipping();};row.insertCell().append(b);element("rate-rows").append(row);}
+async function settingsRequest(method,data){const user=await initializeAuth();if(!user||user.expired||!user.access_token)throw Error("Please sign in again.");const response=await fetch(settingsUrl,{method,headers:{Authorization:`Bearer ${user.access_token}`,"Content-Type":"application/json"},cache:"no-store",...(data?{body:JSON.stringify(data)}:{})});const result=await response.json().catch(()=>null);if(!response.ok)throw Error(result?.error||`Settings API: HTTP ${response.status}`);return result;}
+function settingsLock(b){settingsBusy=b;element("settings-fields").disabled=b;element("settings-close").disabled=b;element("logout-button").disabled=b;}
+element("settings-open").onclick=async()=>{const v=++settingsVersion;settingsOriginal=null;element("settings-panel").hidden=false;element("dashboard-cards").hidden=true;element("products-panel").hidden=true;settingsLock(true);element("settings-message").textContent="Loading settings…";try{const result=await settingsRequest("GET");if(v!==settingsVersion)return;const s=result.shipping;settingsRevision=result.revision??null;element("pack-weight").value=s.packagingWeightOz;element("handling-fee").value=(s.handlingFeeCents/100).toFixed(2);element("rate-rows").replaceChildren();s.rates.forEach(r=>addRate(r.maxWeightOz,(r.priceCents/100).toFixed(2)));settingsOriginal=JSON.stringify(shippingData());previewShipping();element("settings-message").textContent="";}catch(e){if(v===settingsVersion)element("settings-message").textContent=e.message;}finally{settingsLock(false);if(settingsOriginal===null)element("settings-fields").disabled=true;}};
+element("settings-close").onclick=()=>{if(settingsBusy||settingsDirty()&&!confirm("Discard unsaved shipping changes?"))return;settingsVersion++;element("settings-panel").hidden=true;element("dashboard-cards").hidden=false;};
+element("rate-add").onclick=()=>{if(element("rate-rows").children.length<30)addRate();previewShipping();};
+element("settings-form").addEventListener("input",previewShipping);
+element("settings-form").onsubmit=async e=>{e.preventDefault();if(settingsBusy||settingsOriginal===null)return;const s=shippingData();if(!validShipping(s)){element("settings-message").textContent="Use valid, unique weight brackets and nonnegative charges.";return;}const v=settingsVersion;settingsLock(true);try{const result=await settingsRequest("PUT",{...s,revision:settingsRevision});if(v!==settingsVersion)return;settingsRevision=result.revision??null;settingsOriginal=JSON.stringify(s);element("settings-message").textContent="Shipping settings saved.";}catch(e){if(v===settingsVersion)element("settings-message").textContent=e.message;}finally{settingsLock(false);}};
 start();
