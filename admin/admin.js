@@ -15,6 +15,7 @@ let catalog = [];
 let requestVersion = 0;
 
 let editingProduct = null;
+let castFromId = null;
 let originalFormState = "";
 let editorBusy = false;
 let photoVersion = 0;
@@ -31,6 +32,8 @@ function availability(product) {
         ? (count > 0 ? "available" : "sold") : "unknown";
 }
 
+const archived = () => Boolean(editingProduct?.archivedAt);
+const locked = () => archived() || reserved();
 const reserved = () => editingProduct?.inventoryStatus === "RESERVED" || availability(editingProduct ?? {}) === "reserved";
 const purchased = () => editingProduct?.inventoryStatus === "SOLD";
 function expiryLabel(product) {
@@ -52,25 +55,29 @@ function renderProducts() {
     const filter = element("availability-filter").value;
     const body = element("products-body");
     body.replaceChildren();
-    element("total-count").textContent = catalog.length;
-    element("available-count").textContent = catalog.filter(p => availability(p) === "available").length;
-    element("sold-count").textContent = catalog.filter(p => availability(p) === "sold").length;
-    element("reserved-count").textContent = catalog.filter(p => availability(p) === "reserved").length;
-    element("unavailable-count").textContent = catalog.filter(p => ["unavailable", "unknown"].includes(availability(p))).length;
+    const active = catalog.filter(p => !p.archivedAt);
+    element("archived-count").textContent = catalog.length - active.length;
+    element("total-count").textContent = active.length;
+    element("available-count").textContent = active.filter(p => availability(p) === "available").length;
+    element("sold-count").textContent = active.filter(p => availability(p) === "sold").length;
+    element("reserved-count").textContent = active.filter(p => availability(p) === "reserved").length;
+    element("unavailable-count").textContent = active.filter(p => ["unavailable", "unknown"].includes(availability(p))).length;
     const visible = catalog.filter(p => {
         const text = `${p.title ?? p.name ?? ""} ${p.category ?? ""}`.toLowerCase();
+        if (filter === "archived") return Boolean(p.archivedAt) && text.includes(query);
+        if (p.archivedAt) return false;
         return text.includes(query) && (filter === "all" || availability(p) === filter || (filter === "unavailable" && availability(p) === "unknown"));
     });
     for (const product of visible) {
         const row = document.createElement("tr");
-        const state = availability(product);
+        const state = product.archivedAt ? "archived" : availability(product);
 
         row.classList.add("editable-product");
         row.tabIndex = 0;
 
         row.setAttribute(
             "aria-label",
-            `${state === "reserved" ? "View" : "Edit"} ${product.title ?? "product"}`
+            `${["reserved", "archived"].includes(state) ? "View" : "Edit"} ${product.title ?? "product"}`
         );
 
         row.addEventListener("click", () => {
@@ -90,18 +97,18 @@ function renderProducts() {
         const cell = row.insertCell();
         const badge = document.createElement("span");
         badge.className = `availability ${state}`;
-        badge.textContent = {available: "Available", sold: "Sold", reserved: "Reserved", unavailable: "Unavailable", unknown: "Needs review"}[state];
+        badge.textContent = {archived: "Archived", available: "Available", sold: "Sold", reserved: "Reserved", unavailable: "Unavailable", unknown: "Needs review"}[state];
         cell.appendChild(badge);
         if (state === "reserved") { const note = document.createElement("small"); note.className = "inventory-deadline"; note.textContent = expiryLabel(product); cell.append(note); }
         body.appendChild(row);
     }
-    element("products-status").textContent = `${visible.length} of ${catalog.length} products shown.`;
+    element("products-status").textContent = `${visible.length} of ${filter === "archived" ? catalog.length - active.length : active.length} products shown.`;
 }
 
 function clearCatalog() {
     catalog = [];
     element("products-body").replaceChildren();
-    for (const id of ["total-count", "available-count", "sold-count", "reserved-count", "unavailable-count"]) element(id).textContent = "—";
+    for (const id of ["total-count", "available-count", "sold-count", "reserved-count", "unavailable-count", "archived-count"]) element(id).textContent = "—";
     element("product-search").disabled = true;
     element("availability-filter").disabled = true;
     element("new-product-button").disabled = true;
@@ -245,6 +252,7 @@ onSessionExpired(() => {
 
     resetPhotos();
     editingProduct = null;
+    castFromId = null;
     originalFormState = "";
 
     element("product-form").reset();
@@ -314,11 +322,12 @@ function openEditor(product = null) {
 
     resetPhotos();
     editingProduct = product;
+    castFromId = null;
 
     element("product-form").reset();
 
     element("editor-heading").textContent =
-        product ? (reserved() ? "View reserved product" : "Edit product") : "New product";
+        product ? (archived() ? "View archived casting" : reserved() ? "View reserved product" : "Edit product") : "New product";
 
     element("editor-title").value =
         product?.title ?? "";
@@ -358,7 +367,8 @@ function openEditor(product = null) {
         `input[name="publication"][value="${publication}"]`
     ).checked = true;
 
-    element("delete-product-button").hidden = !product;
+    element("delete-product-button").hidden = !product || archived();
+    element("save-product-button").hidden = archived();
     element("cast-another-button").hidden = !product;
 
     element("editor-message").textContent = "";
@@ -369,8 +379,8 @@ function openEditor(product = null) {
     element("product-editor").hidden = false;
 
     const notice = element("inventory-notice");
-    notice.hidden = !reserved() && !purchased() && !["unavailable", "unknown"].includes(productAvailability);
-    notice.textContent = reserved() ? `Reserved — ${expiryLabel(product)}. Editing is locked until checkout is resolved.` : purchased() ? "Purchased — availability and deletion are locked. You can unpublish this product." : "Inventory needs review. Refresh before making availability changes.";
+    notice.hidden = !archived() && !product?.castFromId && !reserved() && !purchased() && !["unavailable", "unknown"].includes(productAvailability);
+    notice.textContent = archived() ? "Archived casting — original details and photographs are preserved. Use Cast another to create a new draft." : reserved() ? `Reserved — ${expiryLabel(product)}. Editing is locked until checkout is resolved.` : purchased() ? "Purchased — availability and deletion are locked. You can unpublish this product." : product?.castFromId ? "Replacement casting — publishing as available archives previous sold castings of this model." : "Inventory needs review. Refresh before making availability changes.";
     setEditorBusy(false);
     originalFormState = formState();
     loadPhotos();
@@ -395,6 +405,7 @@ function closeEditor(force = false) {
 
     resetPhotos();
     editingProduct = null;
+    castFromId = null;
     originalFormState = "";
 
     element("product-editor").hidden = true;
@@ -408,9 +419,13 @@ function setEditorBusy(busy) {
     editorBusy = busy;
 
     for (const control of element("product-form").elements) {
-        control.disabled = busy || (reserved() && control.id !== "cancel-editor-button" && control.id !== "photo-refresh" && control.id !== "cast-another-button") || (purchased() && (control.name === "availability" || control.id === "delete-product-button"));
+        control.disabled = busy || (locked() && control.id !== "cancel-editor-button" && control.id !== "photo-refresh" && control.id !== "cast-another-button") || (purchased() && (control.name === "availability" || control.id === "delete-product-button"));
     }
 
+    if (castFromId && !editingProduct) {
+        document.querySelector('input[name="publication"][value="published"]').disabled = true;
+        document.querySelector('input[name="availability"][value="sold"]').disabled = true;
+    }
     element("back-to-products").disabled = busy;
     element("logout-button").disabled = busy;
     syncPhotoControls();
@@ -475,7 +490,7 @@ async function productRequest(method, id = null, data = null, suffix = "") {
 async function saveProduct(event) {
     event.preventDefault();
 
-    if (editorBusy || reserved()) return;
+    if (editorBusy || locked()) return;
 
     const data = readEditor();
     const message = element("editor-message");
@@ -496,6 +511,15 @@ async function saveProduct(event) {
 
     if (data.weightOz !== null && (!Number.isFinite(data.weightOz) || data.weightOz <= 0)) { message.textContent = "Enter a positive weight or leave both weight fields blank."; return; }
     const existingId = editingProduct?.id ?? null;
+    if (!existingId && castFromId) {
+        data.castFromId = castFromId;
+        data.status = "draft";
+        data.availability = "available";
+    }
+    if (existingId && editingProduct.castFromId && data.status === "published" && data.availability === "available" && editingProduct.status !== "published") {
+        if (!photosReady || !photos.length) { message.textContent = "Add a photograph of the new casting before publishing."; return; }
+        if (!confirm("Publish this casting and archive previous sold castings of the same model?")) return;
+    }
 
     setEditorBusy(true);
     message.textContent = "Saving product...";
@@ -540,6 +564,9 @@ function castAnother() {
     const source = editingProduct;
     const price = typeof source.price === "object" ? source.price?.value : source.price;
     openEditor();
+    castFromId = source.id;
+    document.querySelector('input[name="publication"][value="published"]').disabled = true;
+    document.querySelector('input[name="availability"][value="sold"]').disabled = true;
     element("editor-title").value = source.title ?? "";
     element("editor-description").value = source.description ?? "";
     element("editor-category").value = source.category ?? "miniatures";
@@ -548,13 +575,13 @@ function castAnother() {
     element("weight-oz").value = source.weightOz == null ? "" : source.weightOz % 16;
     element("shipping-override").value = source.shippingOverrideCents == null ? "" : (source.shippingOverrideCents / 100).toFixed(2);
     element("editor-heading").textContent = "Cast another — new draft";
-    element("editor-message").textContent = "Review the description and weight for this casting. Save the draft to add new photographs.";
+    element("editor-message").textContent = "Review the details and save the draft to add new photographs. Publishing later archives previous sold castings of this model.";
 }
 
 element("cast-another-button").addEventListener("click", castAnother);
 
 async function deleteProduct() {
-    if (editorBusy || reserved() || purchased() || !editingProduct?.id) return;
+    if (editorBusy || locked() || purchased() || !editingProduct?.id) return;
 
     const confirmed = window.confirm(
         `Permanently remove "${editingProduct.title}" ` +
@@ -636,12 +663,12 @@ function resetPhotos() {
     element("photo-full").removeAttribute("src");
 }
 function syncPhotoControls() {
-    element("photo-add").disabled = editorBusy || reserved() || !editingProduct || !photosReady || photos.length >= 20;
+    element("photo-add").disabled = editorBusy || locked() || !editingProduct || !photosReady || photos.length >= 20;
     element("photo-refresh").disabled = editorBusy || !editingProduct;
     for (const button of element("photo-gallery").querySelectorAll("button")) {
-        button.disabled = editorBusy || !photosReady || (reserved() && !button.classList.contains("photo-preview")) || button.dataset.boundary === "true";
+        button.disabled = editorBusy || !photosReady || (locked() && !button.classList.contains("photo-preview")) || button.dataset.boundary === "true";
     }
-    for (const tile of element("photo-gallery").children) tile.draggable = !editorBusy && !reserved() && photosReady;
+    for (const tile of element("photo-gallery").children) tile.draggable = !editorBusy && !locked() && photosReady;
 }
 function photoButton(label, action, boundary = false) {
     const button = document.createElement("button");
@@ -683,7 +710,7 @@ function renderPhotos() {
             }));
         tile.append(preview, label, actions);
         tile.addEventListener("dragstart", event => {
-            if (editorBusy || reserved() || !photosReady) { event.preventDefault(); return; }
+            if (editorBusy || locked() || !photosReady) { event.preventDefault(); return; }
             draggedKey = photo.key;
             event.dataTransfer.setData("text/plain", photo.key);
             event.dataTransfer.effectAllowed = "move";
@@ -727,13 +754,13 @@ async function loadPhotos() {
     }
 }
 function movePhoto(from, to) {
-    if (editorBusy || reserved() || !photosReady || from === to || to < 0 || to >= photos.length) return;
+    if (editorBusy || locked() || !photosReady || from === to || to < 0 || to >= photos.length) return;
     const keys = photos.map(p => p.key);
     keys.splice(to, 0, keys.splice(from, 1)[0]);
     savePhotoOrder(keys);
 }
 async function savePhotoOrder(keys) {
-    if (editorBusy || reserved() || !photosReady || !editingProduct) return;
+    if (editorBusy || locked() || !photosReady || !editingProduct) return;
     const id = editingProduct.id;
     const version = photoVersion;
     setEditorBusy(true);
@@ -763,7 +790,7 @@ function uploadFile(file, upload, progress) {
     });
 }
 async function uploadPhotos(files) {
-    if (editorBusy || reserved() || !photosReady || !editingProduct || !files.length) return;
+    if (editorBusy || locked() || !photosReady || !editingProduct || !files.length) return;
     const message = element("photo-message");
     if (files.length + photos.length > 20 || files.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size <= 0 || f.size > 25 * 1024 * 1024)) {
         message.textContent = "Choose JPEG, PNG or WebP files under 25 MB, with at most 20 photographs total.";
