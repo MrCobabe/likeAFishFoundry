@@ -123,7 +123,7 @@
     footer{padding:32px 0;color:#93968c;font-size:.85rem}
     .footer-inner{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     footer a{color:var(--gold);text-decoration:none}
-    .hidden{display:none!important}
+    .hidden,[hidden]{display:none!important}
     @media(max-width:800px){.product-image img{object-fit:contain;padding:10px}.nav{align-items:flex-start;flex-wrap:wrap}.nav-links{gap:12px;flex-wrap:wrap;justify-content:flex-end}.nav-links .nav-extra{display:inline}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.category-grid{grid-template-columns:1fr}.category{min-height:145px}.craft{grid-template-columns:1fr;gap:28px}.craft-art{min-height:230px}.section-head{align-items:start;flex-direction:column}.cta-inner{align-items:flex-start;flex-direction:column}}
     @media(max-width:520px){.wrap{width:min(100% - 28px,1160px)}.topbar-inner{font-size:.72rem}.nav{padding:16px 0}.brand-mark{width:40px;height:40px}.brand-tag{font-size:.6rem}.nav-links{width:100%;justify-content:flex-start;gap:10px 16px}.nav-links a{font-size:.8rem}.nav-links .btn{padding:9px 11px;font-size:.8rem}.hero{padding:58px 0 62px}.hero p{font-size:1rem}.product-grid{grid-template-columns:1fr}.product-image{aspect-ratio:5/3}.section{padding:52px 0}}
 
@@ -149,7 +149,7 @@
     <a href="#custom-casting">Custom Casting</a>
     <a href="#statues">Bronze Statues</a>
     <a class="nav-extra" href="#about">About</a>
-    <a href="#contact">Contact</a><button class="btn" id="cart-open" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3h3l3 13h12l2-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg> Cart <span id="cart-count">0</span></button>
+    <a href="#contact">Contact</a><a class="btn outline" href="/admin/">Admin</a><button class="btn" id="cart-open" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3h3l3 13h12l2-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg> Cart <span id="cart-count">0</span></button>
   </nav>
 </header>
 
@@ -282,6 +282,7 @@
 
 <dialog id="photo-dialog" class="shop-dialog gallery-dialog"><div class="dialog-head"><h2 id="gallery-title">Photographs</h2><button type="button" class="btn outline" id="gallery-close">Close ×</button></div><div class="gallery-stage" id="gallery-stage"><img id="gallery-image" alt="Product photograph"></div><div class="dialog-controls"><button class="btn outline" id="gallery-prev" type="button">‹ Previous</button><span id="gallery-count"></span><button class="btn outline" id="gallery-zoom" type="button">Zoom in</button><button class="btn outline" id="gallery-next" type="button">Next ›</button></div></dialog>
 <dialog id="cart-dialog" class="shop-dialog"><div class="dialog-head"><h2>Your cart</h2><button class="btn outline" id="cart-close" type="button">Close ×</button></div><div id="cart-items"></div><p id="cart-total"></p><p class="cart-note">Adding a piece does not reserve it. Shipping is calculated at checkout (US only).</p><form id="checkout-form"><div class="form-field"><label for="checkout-email">Email address</label><input id="checkout-email" type="email" autocomplete="email" maxlength="254" required><small class="file-help">Use the same email and cart to resume checkout on this browser.</small></div><button class="btn" id="checkout-submit" type="submit" disabled>Continue to secure checkout</button><p id="checkout-status" role="status" aria-live="polite"></p></form></dialog>
+<dialog id="confirmation-dialog" class="shop-dialog"><div class="dialog-head"><h2 id="confirmation-title">Verifying your order…</h2></div><p id="confirmation-message" role="status" aria-live="polite"></p><div class="dialog-controls"><button class="btn outline" id="confirmation-retry" type="button" hidden>Check again</button><button class="btn" id="confirmation-close" type="button">Continue shopping</button></div></dialog>
 <script>
   const PRODUCTS_ENDPOINT = "https://yftpljjbu5.execute-api.us-east-2.amazonaws.com/products";
   const grid = document.getElementById("product-grid");
@@ -312,7 +313,7 @@
             ? `<button type="button" class="photo-open" aria-label="Enlarge photograph of ${escapeHtml(p.title)}"><img src="${escapeHtml(first)}" alt="${escapeHtml(p.title)}" loading="lazy" data-product-image></button>`
             : `<div class="product-placeholder"><span class="sigil" aria-hidden="true">✧</span><small>Like a Fish Foundry</small></div>`;
     const controls = images.length > 1 ? `<div class="image-nav"><button type="button" data-gallery-prev aria-label="Previous image">‹</button><button type="button" data-gallery-next aria-label="Next image">›</button></div><div class="image-count">1 / ${images.length}</div><div class="image-dots">${images.map((_,i)=>`<button type="button" class="image-dot${i===0?" active":""}" data-gallery-dot="${i}" aria-label="Show image ${i+1}"></button>`).join("")}</div>` : "";
-    return `<article class="product" data-images='${escapeHtml(JSON.stringify(images))}' data-image-index="0"><div class="product-image">${media}${controls}</div><div class="product-body"><span class="product-category">${categoryLabel(p.category)}</span><h3>${escapeHtml(p.title || "Foundry creation")}</h3><div class="product-bottom"><span class="price">${escapeHtml(formatPrice(p))}</span><button type="button" class="btn" data-add="${escapeHtml(p.id)}" ${p.availability!=="available"||cart.has(p.id)?"disabled":""}>${p.availability!=="available"?"Sold / unavailable":cart.has(p.id)?"Added to cart":"Add to cart"}</button></div></div></article>`;
+    return `<article class="product" data-images='${escapeHtml(JSON.stringify(images))}' data-image-index="0"><div class="product-image">${media}${controls}</div><div class="product-body"><span class="product-category">${categoryLabel(p.category)}</span><h3>${escapeHtml(p.title || "Foundry creation")}</h3><div class="product-bottom"><span class="price">${escapeHtml(formatPrice(p))}</span><button type="button" class="btn" data-add="${escapeHtml(p.id)}" ${p.availability!=="available"||cart.has(p.id)?"disabled":""}>${p.availability==="sold"?"Sold":p.availability==="reserved"?"Temporarily reserved":p.availability!=="available"?"Unavailable":cart.has(p.id)?"Added to cart":"Add to cart"}</button></div></div></article>`;
   }
   function emptyState(message) {
     return `<div class="empty"><h3>No pieces found</h3><p>${escapeHtml(message)}</p></div>`;
@@ -370,6 +371,8 @@
       render();
       renderCart();
     } catch (error) {
+      catalogReady = false;
+      renderCart();
       console.error("Unable to load products:", error);
       grid.innerHTML = emptyState("Catalog temporarily unavailable. Please refresh to try again.");
       statueGrid.innerHTML = emptyState("Catalog temporarily unavailable.");
@@ -511,14 +514,14 @@
     byId("cart-count").textContent=cart.size;
     const items=byId("cart-items"); items.replaceChildren(); let total=0;
     for(const id of cart){
-      const p=products.find(x=>x.id===id); const valid=p?.availability==="available" && Number.isFinite(Number(p.price)) && p.price!==null && p.price!=="";
+      const p=products.find(x=>x.id===id); const valid=["available","reserved"].includes(p?.availability) && Number.isFinite(Number(p.price)) && p.price!==null && p.price!=="";
       const row=document.createElement("div"); row.className="cart-line";
-      const label=document.createElement("span"); label.textContent=p ? `${p.title} — ${valid?formatPrice(p):"Unavailable"}` : catalogReady?"Piece no longer listed":"Catalog not loaded";
+      const label=document.createElement("span"); label.textContent=p ? `${p.title} — ${valid?formatPrice(p)+(p.availability==="reserved"?" (reserved)":""):p.availability==="sold"?"Sold":"Unavailable"}` : catalogReady?"Piece no longer listed":"Catalog not loaded";
       if(valid) total+=Number(p.price);
       const remove=document.createElement("button"); remove.type="button"; remove.className="btn outline"; remove.textContent="Remove"; remove.onclick=()=>{cart.delete(id);persistCart();renderCart();if(catalogReady)render();}; const photo = safeImageUrl(p?.images?.[0]); if(photo){const thumb=document.createElement("img");thumb.className="cart-thumb";thumb.src=photo;thumb.alt="";row.append(thumb);} row.append(label,remove);items.append(row);
     }
     if(!cart.size) items.textContent="Your cart is empty.";
-    byId("checkout-submit").disabled = checkoutBusy || !catalogReady || !cart.size || cart.size > 30 || [...cart].some(id => !products.some(p => p.id === id && p.availability === "available" && Number.isFinite(Number(p.price)) && Number(p.price) > 0));
+    byId("checkout-submit").disabled = checkoutBusy || !catalogReady || !cart.size || cart.size > 30 || [...cart].some(id => !products.some(p => p.id === id && ["available","reserved"].includes(p.availability) && Number.isFinite(Number(p.price)) && Number(p.price) > 0));
     items.querySelectorAll("button").forEach(button => button.disabled = checkoutBusy);
     byId("cart-total").textContent=`Available subtotal: ${new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(total)}`;
   }
@@ -578,12 +581,82 @@
   }
   byId("cart-dialog").addEventListener("cancel", event => { if (checkoutBusy) event.preventDefault(); });
   window.addEventListener("pageshow", event => { if (event.persisted) { resetCheckoutControls(); byId("checkout-status").textContent = ""; } });
-  const checkoutReturn = new URLSearchParams(location.search).get("checkout");
-  if (checkoutReturn === "success" || checkoutReturn === "cancelled") {
-    byId("checkout-status").textContent = checkoutReturn === "success" ? "Returned from Stripe. Payment confirmation is not yet available on this site. Check your Stripe confirmation before retrying." : "Checkout closed. Use the same email and cart to resume while your reservation is active.";
-    const cleanUrl = new URL(location.href);
-    cleanUrl.searchParams.delete("checkout"); cleanUrl.searchParams.delete("session_id");
-    history.replaceState(null,"",cleanUrl);
+  const returnParams = new URLSearchParams(location.search);
+  const checkoutReturn = returnParams.get("checkout");
+  const returnedSession = returnParams.get("session_id");
+  let confirmationBusy = false;
+  function cleanReturnUrl() {
+    const url = new URL(location.href);
+    url.searchParams.delete("checkout"); url.searchParams.delete("session_id");
+    history.replaceState(null,"",url);
+  }
+  async function confirmReturnedOrder() {
+    if (confirmationBusy) return;
+    confirmationBusy = true;
+    const dialog = byId("confirmation-dialog");
+    const title = byId("confirmation-title"), message = byId("confirmation-message");
+    const retry = byId("confirmation-retry");
+    if (!dialog.open) dialog.showModal();
+    retry.hidden = true;
+    title.textContent = "Verifying your order…";
+    message.textContent = "Please wait while we confirm your payment.";
+    try {
+      const token = localStorage.getItem("foundry-checkout-token-dev");
+      if (!returnedSession || !/^[a-f0-9]{64}$/.test(token || "")) {
+        title.textContent = "Unable to verify order";
+        message.textContent = "Use the original checkout browser or contact us. Do not pay again if Stripe confirmed your payment.";
+        return;
+      }
+      for (let attempt=0; attempt<6; attempt++) {
+        const response = await fetch(CHECKOUT_ENDPOINT + "/confirm", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({sessionId:returnedSession,ownershipToken:token}),
+          signal:AbortSignal.timeout(15000)
+        });
+        if (response.status===403) {
+          title.textContent="Unable to verify order";
+          message.textContent="We could not verify this checkout on this browser. Contact us if you paid.";
+          return;
+        }
+        if (!response.ok) throw new Error("Confirmation unavailable");
+        const result=await response.json();
+        if (result.status==="CONFIRMED" && typeof result.orderId==="string" && Array.isArray(result.productIds) && result.productIds.every(id=>typeof id==="string")) {
+          // Merge the latest stored cart so unrelated items in another tab survive.
+          try { const latest=JSON.parse(localStorage.getItem("foundry-cart-dev")||"[]"); if(Array.isArray(latest)) cart=new Set(latest.filter(id=>typeof id==="string")); } catch {}
+          for(const id of result.productIds) cart.delete(id);
+          persistCart();
+          for(const p of products) if(result.productIds.includes(p.id)) p.availability="sold";
+          if(catalogReady) render();
+          renderCart();
+          if(byId("cart-dialog").open) byId("cart-dialog").close();
+          title.textContent="Thank you for your order!";
+          message.textContent="Your payment is confirmed. Order number: " + result.orderId;
+          cleanReturnUrl();
+          await loadProducts();
+          return;
+        }
+        if(result.status==="EXPIRED" || result.status==="NOT_COMPLETED") {
+          title.textContent="Checkout not completed";
+          message.textContent="Your cart has been kept. If Stripe confirmed payment, contact us before retrying.";
+          cleanReturnUrl(); return;
+        }
+        if(result.status!=="PROCESSING") throw new Error("Unexpected confirmation status");
+        if(attempt<5) await new Promise(resolve=>setTimeout(resolve,2000));
+      }
+      title.textContent="Order confirmation pending";
+      message.textContent="Your payment may still be processing. Check again later; please do not pay again.";
+      retry.hidden=false;
+    } catch {
+      title.textContent="Confirmation temporarily unavailable";
+      message.textContent="Your cart is unchanged. Check again before attempting another payment.";
+      retry.hidden=false;
+    } finally { confirmationBusy=false; }
+  }
+  byId("confirmation-retry").onclick=confirmReturnedOrder;
+  byId("confirmation-close").onclick=()=>byId("confirmation-dialog").close();
+  if (checkoutReturn === "cancelled") {
+    byId("checkout-status").textContent="Checkout closed. Use the same email and cart to resume while your reservation is active.";
+    cleanReturnUrl();
     byId("cart-dialog").showModal();
   }
   byId("cart-open").onclick=()=>{renderCart();byId("cart-dialog").showModal();};
@@ -609,7 +682,7 @@
   });
   renderCart();
 
-  loadProducts();
+  loadProducts().then(()=>{if(checkoutReturn === "success") confirmReturnedOrder();});
 </script>
 </body>
 </html>
