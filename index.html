@@ -321,6 +321,8 @@
   function render() {
     const query = document.getElementById("shop-search").value.trim().toLowerCase();
     const visible = products.filter(p => String(p.title||"").toLowerCase().includes(query) && (!document.getElementById("available-only").checked || p.availability === "available"));
+    const availabilityRank = p => p.availability === "available" ? 0 : p.availability === "reserved" ? 1 : p.availability === "sold" ? 3 : 2;
+    visible.sort((a, b) => availabilityRank(a) - availabilityRank(b));
     const miniatures = visible.filter(p => p.category === "miniatures");
     grid.innerHTML = miniatures.length ? miniatures.map(productCard).join("") : emptyState("No bronze miniatures are currently listed.");
     const statues = visible.filter(p => p.category === "statues");
