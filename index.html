@@ -281,7 +281,7 @@
 </footer>
 
 <dialog id="photo-dialog" class="shop-dialog gallery-dialog"><div class="dialog-head"><h2 id="gallery-title">Photographs</h2><button type="button" class="btn outline" id="gallery-close">Close ×</button></div><div class="gallery-stage" id="gallery-stage"><img id="gallery-image" alt="Product photograph"></div><div class="dialog-controls"><button class="btn outline" id="gallery-prev" type="button">‹ Previous</button><span id="gallery-count"></span><button class="btn outline" id="gallery-zoom" type="button">Zoom in</button><button class="btn outline" id="gallery-next" type="button">Next ›</button></div></dialog>
-<dialog id="cart-dialog" class="shop-dialog"><div class="dialog-head"><h2>Your cart</h2><button class="btn outline" id="cart-close" type="button">Close ×</button></div><div id="cart-items"></div><p id="cart-total"></p><p class="cart-note">Checkout is coming soon. Adding a piece does not reserve it.</p><button class="btn" type="button" disabled>Checkout — coming soon</button></dialog>
+<dialog id="cart-dialog" class="shop-dialog"><div class="dialog-head"><h2>Your cart</h2><button class="btn outline" id="cart-close" type="button">Close ×</button></div><div id="cart-items"></div><p id="cart-total"></p><p class="cart-note">Adding a piece does not reserve it. Shipping is calculated at checkout (US only).</p><form id="checkout-form"><div class="form-field"><label for="checkout-email">Email address</label><input id="checkout-email" type="email" autocomplete="email" maxlength="254" required><small class="file-help">Use the same email and cart to resume checkout on this browser.</small></div><button class="btn" id="checkout-submit" type="submit" disabled>Continue to secure checkout</button><p id="checkout-status" role="status" aria-live="polite"></p></form></dialog>
 <script>
   const PRODUCTS_ENDPOINT = "https://yftpljjbu5.execute-api.us-east-2.amazonaws.com/products";
   const grid = document.getElementById("product-grid");
@@ -500,6 +500,8 @@
     }
   });
 
+  const CHECKOUT_ENDPOINT = "https://4er29ebq6h.execute-api.us-east-2.amazonaws.com/checkout";
+  let checkoutBusy = false;
   let catalogReady = false;
   let cart = new Set();
   try { const saved = JSON.parse(localStorage.getItem("foundry-cart-dev") || "[]"); if(Array.isArray(saved)) cart = new Set(saved.filter(x=>typeof x==="string")); } catch {}
@@ -516,7 +518,71 @@
       const remove=document.createElement("button"); remove.type="button"; remove.className="btn outline"; remove.textContent="Remove"; remove.onclick=()=>{cart.delete(id);persistCart();renderCart();if(catalogReady)render();}; const photo = safeImageUrl(p?.images?.[0]); if(photo){const thumb=document.createElement("img");thumb.className="cart-thumb";thumb.src=photo;thumb.alt="";row.append(thumb);} row.append(label,remove);items.append(row);
     }
     if(!cart.size) items.textContent="Your cart is empty.";
+    byId("checkout-submit").disabled = checkoutBusy || !catalogReady || !cart.size || cart.size > 30 || [...cart].some(id => !products.some(p => p.id === id && p.availability === "available" && Number.isFinite(Number(p.price)) && Number(p.price) > 0));
+    items.querySelectorAll("button").forEach(button => button.disabled = checkoutBusy);
     byId("cart-total").textContent=`Available subtotal: ${new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(total)}`;
+  }
+  function checkoutToken() {
+    const key = "foundry-checkout-token-dev";
+    let token = localStorage.getItem(key);
+    if (!/^[a-f0-9]{64}$/.test(token || "")) {
+      token = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,"0")).join("");
+      localStorage.setItem(key, token);
+    }
+    return token;
+  }
+  byId("checkout-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (checkoutBusy || byId("checkout-submit").disabled) return;
+    const status = byId("checkout-status");
+    const email = byId("checkout-email").value.trim();
+    const productIds = [...cart];
+    checkoutBusy = true;
+    byId("checkout-email").disabled = true;
+    byId("cart-close").disabled = true;
+    renderCart();
+    status.textContent = "Preparing secure checkout…";
+    let redirecting = false;
+    try {
+      let ownershipToken;
+      try { ownershipToken = checkoutToken(); }
+      catch { status.textContent = "Please enable browser storage to use checkout."; return; }
+      const response = await fetch(CHECKOUT_ENDPOINT, {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({productIds,email,ownershipToken}),
+        signal: AbortSignal.timeout(35000)
+      });
+      if (!response.ok) {
+        status.textContent = response.status === 409 ? "Some pieces are reserved or unavailable. If resuming, use the original email and cart." : response.status === 429 ? "Too many requests. Please wait a moment and retry." : "Checkout is temporarily unavailable. Please retry with the same cart and email.";
+        return;
+      }
+      const result = await response.json();
+      const url = new URL(result.checkoutUrl);
+      if (url.origin !== "https://checkout.stripe.com" || !url.pathname.startsWith("/c/pay/")) throw new Error("Unexpected checkout URL");
+      status.textContent = "Redirecting to Stripe…";
+      window.location.assign(url.href);
+      redirecting = true;
+    } catch {
+      status.textContent = "Unable to open checkout. Please retry with the same cart and email.";
+    } finally {
+      if (!redirecting) resetCheckoutControls();
+    }
+  });
+  function resetCheckoutControls() {
+    checkoutBusy = false;
+    byId("checkout-email").disabled = false;
+    byId("cart-close").disabled = false;
+    renderCart();
+  }
+  byId("cart-dialog").addEventListener("cancel", event => { if (checkoutBusy) event.preventDefault(); });
+  window.addEventListener("pageshow", event => { if (event.persisted) { resetCheckoutControls(); byId("checkout-status").textContent = ""; } });
+  const checkoutReturn = new URLSearchParams(location.search).get("checkout");
+  if (checkoutReturn === "success" || checkoutReturn === "cancelled") {
+    byId("checkout-status").textContent = checkoutReturn === "success" ? "Returned from Stripe. Payment confirmation is not yet available on this site. Check your Stripe confirmation before retrying." : "Checkout closed. Use the same email and cart to resume while your reservation is active.";
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete("checkout"); cleanUrl.searchParams.delete("session_id");
+    history.replaceState(null,"",cleanUrl);
+    byId("cart-dialog").showModal();
   }
   byId("cart-open").onclick=()=>{renderCart();byId("cart-dialog").showModal();};
   byId("cart-close").onclick=()=>byId("cart-dialog").close();
