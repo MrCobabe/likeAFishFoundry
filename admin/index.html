@@ -121,7 +121,9 @@
             <div class="catalog-summary">
                 <div>Total products<strong id="total-count">—</strong></div>
                 <div>Available<strong id="available-count">—</strong></div>
+                <div>Reserved<strong id="reserved-count">—</strong></div>
                 <div>Sold<strong id="sold-count">—</strong></div>
+                <div>Unavailable<strong id="unavailable-count">—</strong></div>
             </div>
             <div class="catalog-tools">
                 <input id="product-search" type="search" placeholder="Search products..." aria-label="Search products" disabled>
@@ -129,7 +131,8 @@
                     <option value="all">All products</option>
                     <option value="available">Available</option>
                     <option value="sold">Sold</option>
-                    <option value="unknown">Needs review</option>
+                    <option value="reserved">Reserved</option>
+                    <option value="unavailable">Unavailable / needs review</option>
                 </select>
             </div>
             <div class="table-container">
@@ -170,6 +173,7 @@
                 </div>
             </div>
 
+            <p id="inventory-notice" class="inventory-notice" role="status" hidden></p>
             <form id="product-form">
 
                 <div class="editor-grid">

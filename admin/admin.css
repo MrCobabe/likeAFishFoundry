@@ -574,3 +574,14 @@ button.danger:hover:not(:disabled) {
 #photo-full { display:block; max-width:100%; height:auto; margin-top:12px; }
 
 #settings-fields {border:0;padding:0;margin:0;min-width:0;} #settings-panel p {min-height:0;} #settings-panel .products-table input {min-width:90px;} #rate-add {margin:16px 0;} #settings-panel {margin-top:24px;}
+
+/* Inventory states */
+.catalog-summary { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.availability.sold { color:#ed9696; background:#402525; }
+.availability.reserved { color:#f2c477; background:#403225; }
+.availability.unavailable { color:var(--muted); background:var(--background); }
+#sold-count { color:#ed9696; }
+#reserved-count { color:#f2c477; }
+.inventory-deadline { display:block; color:var(--muted); margin-top:5px; font-size:12px; }
+.inventory-notice { border:1px solid var(--border); border-radius:8px; padding:12px 16px; }
+@media(max-width:700px) { .catalog-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } }

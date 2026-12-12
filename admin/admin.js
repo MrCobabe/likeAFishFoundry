@@ -23,7 +23,7 @@ let photosReady = false;
 let draggedKey = null;
 
 function availability(product) {
-    if (["available", "sold"].includes(product.availability)) {
+    if (["available", "sold", "reserved", "unavailable"].includes(product.availability)) {
         return product.availability;
     }
     const count = product.quantity?.available;
@@ -31,6 +31,12 @@ function availability(product) {
         ? (count > 0 ? "available" : "sold") : "unknown";
 }
 
+const reserved = () => editingProduct?.inventoryStatus === "RESERVED" || availability(editingProduct ?? {}) === "reserved";
+const purchased = () => editingProduct?.inventoryStatus === "SOLD";
+function expiryLabel(product) {
+    const seconds = Number(product.reservationExpiresAt);
+    return seconds > 0 && Number.isFinite(seconds) ? `Checkout deadline: ${new Date(seconds * 1000).toLocaleString()}` : "Awaiting checkout resolution";
+}
 function priceLabel(product) {
     const raw = typeof product.price === "object" ? product.price?.value : product.price;
     if (raw == null || raw === "" || !Number.isFinite(Number(raw))) return "—";
@@ -49,9 +55,11 @@ function renderProducts() {
     element("total-count").textContent = catalog.length;
     element("available-count").textContent = catalog.filter(p => availability(p) === "available").length;
     element("sold-count").textContent = catalog.filter(p => availability(p) === "sold").length;
+    element("reserved-count").textContent = catalog.filter(p => availability(p) === "reserved").length;
+    element("unavailable-count").textContent = catalog.filter(p => ["unavailable", "unknown"].includes(availability(p))).length;
     const visible = catalog.filter(p => {
         const text = `${p.title ?? p.name ?? ""} ${p.category ?? ""}`.toLowerCase();
-        return text.includes(query) && (filter === "all" || availability(p) === filter);
+        return text.includes(query) && (filter === "all" || availability(p) === filter || (filter === "unavailable" && availability(p) === "unknown"));
     });
     for (const product of visible) {
         const row = document.createElement("tr");
@@ -62,7 +70,7 @@ function renderProducts() {
 
         row.setAttribute(
             "aria-label",
-            `Edit ${product.title ?? "product"}`
+            `${state === "reserved" ? "View" : "Edit"} ${product.title ?? "product"}`
         );
 
         row.addEventListener("click", () => {
@@ -82,8 +90,9 @@ function renderProducts() {
         const cell = row.insertCell();
         const badge = document.createElement("span");
         badge.className = `availability ${state}`;
-        badge.textContent = {available: "Available", sold: "Sold", unknown: "Needs review"}[state];
+        badge.textContent = {available: "Available", sold: "Sold", reserved: "Reserved", unavailable: "Unavailable", unknown: "Needs review"}[state];
         cell.appendChild(badge);
+        if (state === "reserved") { const note = document.createElement("small"); note.className = "inventory-deadline"; note.textContent = expiryLabel(product); cell.append(note); }
         body.appendChild(row);
     }
     element("products-status").textContent = `${visible.length} of ${catalog.length} products shown.`;
@@ -92,7 +101,7 @@ function renderProducts() {
 function clearCatalog() {
     catalog = [];
     element("products-body").replaceChildren();
-    for (const id of ["total-count", "available-count", "sold-count"]) element(id).textContent = "—";
+    for (const id of ["total-count", "available-count", "sold-count", "reserved-count", "unavailable-count"]) element(id).textContent = "—";
     element("product-search").disabled = true;
     element("availability-filter").disabled = true;
     element("new-product-button").disabled = true;
@@ -309,7 +318,7 @@ function openEditor(product = null) {
     element("product-form").reset();
 
     element("editor-heading").textContent =
-        product ? "Edit product" : "New product";
+        product ? (reserved() ? "View reserved product" : "Edit product") : "New product";
 
     element("editor-title").value =
         product?.title ?? "";
@@ -335,7 +344,7 @@ function openEditor(product = null) {
 
     document.querySelector(
         `input[name="availability"][value="${
-            productAvailability === "sold"
+            (productAvailability === "sold" || purchased() || product?.catalogAvailability === "sold")
                 ? "sold"
                 : "available"
         }"]`
@@ -358,6 +367,10 @@ function openEditor(product = null) {
     element("development-notice").hidden = true;
     element("product-editor").hidden = false;
 
+    const notice = element("inventory-notice");
+    notice.hidden = !reserved() && !purchased() && !["unavailable", "unknown"].includes(productAvailability);
+    notice.textContent = reserved() ? `Reserved — ${expiryLabel(product)}. Editing is locked until checkout is resolved.` : purchased() ? "Purchased — availability and deletion are locked. You can unpublish this product." : "Inventory needs review. Refresh before making availability changes.";
+    setEditorBusy(false);
     originalFormState = formState();
     loadPhotos();
 
@@ -387,13 +400,14 @@ function closeEditor(force = false) {
     element("dashboard-cards").hidden = false;
     element("development-notice").hidden = false;
     element("products-panel").hidden = false;
+    if (!force) loadProducts();
 }
 
 function setEditorBusy(busy) {
     editorBusy = busy;
 
     for (const control of element("product-form").elements) {
-        control.disabled = busy;
+        control.disabled = busy || (reserved() && control.id !== "cancel-editor-button" && control.id !== "photo-refresh") || (purchased() && (control.name === "availability" || control.id === "delete-product-button"));
     }
 
     element("back-to-products").disabled = busy;
@@ -442,8 +456,7 @@ async function productRequest(method, id = null, data = null, suffix = "") {
 
     if (response.status === 409) {
         throw new Error(
-            "The catalog changed during your request. " +
-            "Copy your changes, cancel, and refresh the catalog."
+            (result?.error ?? "The catalog changed during your request.") + " Refresh the catalog before retrying."
         );
     }
 
@@ -461,7 +474,7 @@ async function productRequest(method, id = null, data = null, suffix = "") {
 async function saveProduct(event) {
     event.preventDefault();
 
-    if (editorBusy) return;
+    if (editorBusy || reserved()) return;
 
     const data = readEditor();
     const message = element("editor-message");
@@ -520,7 +533,7 @@ async function saveProduct(event) {
 }
 
 async function deleteProduct() {
-    if (editorBusy || !editingProduct?.id) return;
+    if (editorBusy || reserved() || purchased() || !editingProduct?.id) return;
 
     const confirmed = window.confirm(
         `Permanently remove "${editingProduct.title}" ` +
@@ -602,12 +615,12 @@ function resetPhotos() {
     element("photo-full").removeAttribute("src");
 }
 function syncPhotoControls() {
-    element("photo-add").disabled = editorBusy || !editingProduct || !photosReady || photos.length >= 20;
+    element("photo-add").disabled = editorBusy || reserved() || !editingProduct || !photosReady || photos.length >= 20;
     element("photo-refresh").disabled = editorBusy || !editingProduct;
     for (const button of element("photo-gallery").querySelectorAll("button")) {
-        button.disabled = editorBusy || !photosReady || button.dataset.boundary === "true";
+        button.disabled = editorBusy || !photosReady || (reserved() && !button.classList.contains("photo-preview")) || button.dataset.boundary === "true";
     }
-    for (const tile of element("photo-gallery").children) tile.draggable = !editorBusy && photosReady;
+    for (const tile of element("photo-gallery").children) tile.draggable = !editorBusy && !reserved() && photosReady;
 }
 function photoButton(label, action, boundary = false) {
     const button = document.createElement("button");
@@ -649,7 +662,7 @@ function renderPhotos() {
             }));
         tile.append(preview, label, actions);
         tile.addEventListener("dragstart", event => {
-            if (editorBusy || !photosReady) { event.preventDefault(); return; }
+            if (editorBusy || reserved() || !photosReady) { event.preventDefault(); return; }
             draggedKey = photo.key;
             event.dataTransfer.setData("text/plain", photo.key);
             event.dataTransfer.effectAllowed = "move";
@@ -693,13 +706,13 @@ async function loadPhotos() {
     }
 }
 function movePhoto(from, to) {
-    if (editorBusy || !photosReady || from === to || to < 0 || to >= photos.length) return;
+    if (editorBusy || reserved() || !photosReady || from === to || to < 0 || to >= photos.length) return;
     const keys = photos.map(p => p.key);
     keys.splice(to, 0, keys.splice(from, 1)[0]);
     savePhotoOrder(keys);
 }
 async function savePhotoOrder(keys) {
-    if (editorBusy || !photosReady || !editingProduct) return;
+    if (editorBusy || reserved() || !photosReady || !editingProduct) return;
     const id = editingProduct.id;
     const version = photoVersion;
     setEditorBusy(true);
@@ -729,7 +742,7 @@ function uploadFile(file, upload, progress) {
     });
 }
 async function uploadPhotos(files) {
-    if (editorBusy || !photosReady || !editingProduct || !files.length) return;
+    if (editorBusy || reserved() || !photosReady || !editingProduct || !files.length) return;
     const message = element("photo-message");
     if (files.length + photos.length > 20 || files.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size <= 0 || f.size > 25 * 1024 * 1024)) {
         message.textContent = "Choose JPEG, PNG or WebP files under 25 MB, with at most 20 photographs total.";
