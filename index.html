@@ -558,7 +558,9 @@
       }
       const result = await response.json();
       const url = new URL(result.checkoutUrl);
-      if (url.origin !== "https://checkout.stripe.com" || !url.pathname.startsWith("/c/pay/")) throw new Error("Unexpected checkout URL");
+      if (url.origin !== "https://checkout.stripe.com")
+        throw new Error("Unexpected checkout URL");
+
       status.textContent = "Redirecting to Stripe…";
       window.location.assign(url.href);
       redirecting = true;
