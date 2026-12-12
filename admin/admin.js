@@ -22,6 +22,7 @@ let photoVersion = 0;
 let photos = [];
 let photosReady = false;
 let draggedKey = null;
+let photoDirty = false;
 
 function availability(product) {
     if (["available", "sold", "reserved", "unavailable"].includes(product.availability)) {
@@ -99,6 +100,7 @@ function renderProducts() {
         badge.className = `availability ${state}`;
         badge.textContent = {archived: "Archived", available: "Available", sold: "Sold", reserved: "Reserved", unavailable: "Unavailable", unknown: "Needs review"}[state];
         cell.appendChild(badge);
+        if (!product.archivedAt) { const note = document.createElement("small"); note.className = "inventory-deadline"; note.textContent = product.status === "published" ? "Published" : "Draft"; cell.append(note); }
         if (state === "reserved") { const note = document.createElement("small"); note.className = "inventory-deadline"; note.textContent = expiryLabel(product); cell.append(note); }
         body.appendChild(row);
     }
@@ -314,7 +316,7 @@ function formState() {
 
 function editorIsDirty() {
     return !element("product-editor").hidden &&
-        formState() !== originalFormState;
+        (photoDirty || formState() !== originalFormState);
 }
 
 function openEditor(product = null) {
@@ -368,7 +370,10 @@ function openEditor(product = null) {
     ).checked = true;
 
     element("delete-product-button").hidden = !product || archived();
-    element("save-product-button").hidden = archived();
+    element("save-product-button").hidden = locked();
+    element("publish-product-button").hidden = locked();
+    element("save-product-button").textContent = product?.status === "published" ? "Unpublish / save draft" : "Save draft";
+    element("publish-product-button").textContent = product?.status === "published" ? "Save published product" : "Publish";
     element("cast-another-button").hidden = !product;
 
     element("editor-message").textContent = "";
@@ -423,7 +428,7 @@ function setEditorBusy(busy) {
     }
 
     if (castFromId && !editingProduct) {
-        document.querySelector('input[name="publication"][value="published"]').disabled = true;
+        
         document.querySelector('input[name="availability"][value="sold"]').disabled = true;
     }
     element("back-to-products").disabled = busy;
@@ -493,6 +498,7 @@ async function saveProduct(event) {
     if (editorBusy || locked()) return;
 
     const data = readEditor();
+    data.status = event.submitter?.id === "publish-product-button" ? "published" : "draft";
     const message = element("editor-message");
 
     if (!data.title) {
@@ -510,49 +516,54 @@ async function saveProduct(event) {
     }
 
     if (data.weightOz !== null && (!Number.isFinite(data.weightOz) || data.weightOz <= 0)) { message.textContent = "Enter a positive weight or leave both weight fields blank."; return; }
-    const existingId = editingProduct?.id ?? null;
-    if (!existingId && castFromId) {
-        data.castFromId = castFromId;
-        data.status = "draft";
-        data.availability = "available";
+    const sourceId = editingProduct?.castFromId ?? castFromId;
+    if (!photosReady) { message.textContent = "Wait for photographs to load or refresh them."; return; }
+    if (sourceId && data.status === "published" && data.availability === "available" && !photos.length) {
+        message.textContent = "Add a photograph of the new casting before publishing."; return;
     }
-    if (existingId && editingProduct.castFromId && data.status === "published" && data.availability === "available" && editingProduct.status !== "published") {
-        if (!photosReady || !photos.length) { message.textContent = "Add a photograph of the new casting before publishing."; return; }
-        if (!confirm("Publish this casting and archive previous sold castings of the same model?")) return;
-    }
-
+    if (editingProduct?.status === "published" && data.status === "draft" && !confirm("Unpublish this listing?")) return;
     setEditorBusy(true);
-    message.textContent = "Saving product...";
-
+    const version = photoVersion;
+    const active = () => version === photoVersion && !element("dashboard").hidden;
     try {
-        const saved = await productRequest(
-            existingId ? "PUT" : "POST",
-            existingId,
-            data
-        );
-
-        if (element("dashboard").hidden) return;
-
-        if (!existingId) {
-            catalog.push(saved);
-            originalFormState = formState();
-            setEditorBusy(false);
-            openEditor(saved);
-            message.textContent = "Product saved. You can now add photographs.";
-            return;
+        if (!editingProduct) {
+            message.textContent = "Creating draft…";
+            const saved = await productRequest("POST", null, {...data, status: "draft", ...(sourceId ? {castFromId: sourceId, availability: "available"} : {})});
+            if (!active()) return;
+            editingProduct = saved;
+            if (!saved?.id) throw Error("Draft response did not contain a product ID. Refresh the catalog before retrying.");
+            if (sourceId && saved.castFromId !== sourceId) throw Error("Casting relationship was not saved. Do not publish this draft; refresh the catalog.");
         }
+        if (sourceId && editingProduct.castFromId !== sourceId) throw Error("Casting relationship missing. Publication stopped.");
+        const id = editingProduct.id;
+        if (photoDirty) {
+            const bar = element("photo-progress");
+            bar.hidden = false;
+            for (const photo of photos) {
+                if (!photo.file || photo.uploadedKey) continue;
+                message.textContent = `Uploading ${photo.file.name}…`;
+                bar.value = 0;
+                const upload = await productRequest("POST", id, {contentType: photo.file.type, size: photo.file.size}, "/images/upload");
+                if (!active()) return;
+                await uploadFile(photo.file, upload, value => { if (active()) bar.value = value; });
+                if (!active()) return;
+                photo.uploadedKey = upload.key;
+            }
+            const saved = await productRequest("PUT", id, {images: photos.map(p => p.uploadedKey ?? p.key)}, "/images");
+            if (!active()) return;
+            editingProduct.images = saved.images;
+        }
+        message.textContent = data.status === "published" ? "Publishing…" : "Saving draft…";
+        const saved = await productRequest("PUT", id, data);
+        if (!active()) return;
+        if (saved.status !== data.status) throw Error("Publication status was not saved. Refresh and verify the draft.");
         closeEditor(true);
         await loadProducts();
-
-        if (catalog.length > 0) {
-            element("products-status").textContent =
-                "Product saved successfully.";
-        }
-
+        if (!element("new-product-button").disabled) element("products-status").textContent = data.status === "published" ? "Product published successfully." : "Draft saved successfully.";
     } catch (error) {
-        message.textContent = error.message;
-
+        if (active()) message.textContent = error.message + (editingProduct?.id ? " Existing product ID retained; retry without creating another draft." : " If creation may have succeeded, check the catalog before retrying.");
     } finally {
+        element("photo-progress").hidden = true;
         setEditorBusy(false);
     }
 }
@@ -565,7 +576,7 @@ function castAnother() {
     const price = typeof source.price === "object" ? source.price?.value : source.price;
     openEditor();
     castFromId = source.id;
-    document.querySelector('input[name="publication"][value="published"]').disabled = true;
+    
     document.querySelector('input[name="availability"][value="sold"]').disabled = true;
     element("editor-title").value = source.title ?? "";
     element("editor-description").value = source.description ?? "";
@@ -575,7 +586,7 @@ function castAnother() {
     element("weight-oz").value = source.weightOz == null ? "" : source.weightOz % 16;
     element("shipping-override").value = source.shippingOverrideCents == null ? "" : (source.shippingOverrideCents / 100).toFixed(2);
     element("editor-heading").textContent = "Cast another — new draft";
-    element("editor-message").textContent = "Review the details and save the draft to add new photographs. Publishing later archives previous sold castings of this model.";
+    element("editor-message").textContent = "Add photographs now, then save a draft or publish. Publishing archives previous sold castings of this model.";
 }
 
 element("cast-another-button").addEventListener("click", castAnother);
@@ -652,7 +663,9 @@ window.addEventListener("beforeunload", event => {
 
 function resetPhotos() {
     photoVersion++;
+    for (const photo of photos) if (photo.file) URL.revokeObjectURL(photo.previewUrl);
     photos = [];
+    photoDirty = false;
     photosReady = false;
     draggedKey = null;
     element("photo-gallery").replaceChildren();
@@ -663,8 +676,8 @@ function resetPhotos() {
     element("photo-full").removeAttribute("src");
 }
 function syncPhotoControls() {
-    element("photo-add").disabled = editorBusy || locked() || !editingProduct || !photosReady || photos.length >= 20;
-    element("photo-refresh").disabled = editorBusy || !editingProduct;
+    element("photo-add").disabled = editorBusy || locked() || !photosReady || photos.length >= 20;
+    element("photo-refresh").disabled = editorBusy || !editingProduct || photoDirty;
     for (const button of element("photo-gallery").querySelectorAll("button")) {
         button.disabled = editorBusy || !photosReady || (locked() && !button.classList.contains("photo-preview")) || button.dataset.boundary === "true";
     }
@@ -698,7 +711,7 @@ function renderPhotos() {
         img.loading = "lazy";
         preview.append(img);
         const label = document.createElement("strong");
-        label.textContent = index === 0 ? "Primary photograph" : `Photograph ${index + 1}`;
+        label.textContent = (index === 0 ? "Primary photograph" : `Photograph ${index + 1}`) + (photo.file ? " · New" : "");
         const actions = document.createElement("div");
         actions.className = "photo-actions";
         actions.append(photoButton("←", () => movePhoto(index, index - 1), index === 0),
@@ -734,8 +747,9 @@ async function loadPhotos() {
     syncPhotoControls();
     const message = element("photo-message");
     if (!id) {
+        photosReady = true;
         renderPhotos();
-        message.textContent = "Save this product before adding photographs.";
+        message.textContent = "Add photographs now. They upload when you save or publish.";
         return;
     }
     message.textContent = "Loading photographs…";
@@ -759,22 +773,13 @@ function movePhoto(from, to) {
     keys.splice(to, 0, keys.splice(from, 1)[0]);
     savePhotoOrder(keys);
 }
-async function savePhotoOrder(keys) {
-    if (editorBusy || locked() || !photosReady || !editingProduct) return;
-    const id = editingProduct.id;
-    const version = photoVersion;
-    setEditorBusy(true);
-    try {
-        const saved = await productRequest("PUT", id, {images: keys}, "/images");
-        if (version !== photoVersion) return;
-        editingProduct.images = saved.images;
-        await loadPhotos();
-    } catch (error) {
-        if (version === photoVersion) {
-            photosReady = false;
-            element("photo-message").textContent = error.message + " Refresh photos before retrying.";
-        }
-    } finally { setEditorBusy(false); }
+function savePhotoOrder(keys) {
+    if (editorBusy || locked() || !photosReady) return;
+    for (const photo of photos) if (photo.file && !keys.includes(photo.key)) URL.revokeObjectURL(photo.previewUrl);
+    photos = keys.map(key => photos.find(p => p.key === key));
+    photoDirty = true;
+    renderPhotos();
+    element("photo-message").textContent = "Photograph changes pending save.";
 }
 function uploadFile(file, upload, progress) {
     return new Promise((resolve, reject) => {
@@ -789,45 +794,16 @@ function uploadFile(file, upload, progress) {
         xhr.send(file);
     });
 }
-async function uploadPhotos(files) {
-    if (editorBusy || locked() || !photosReady || !editingProduct || !files.length) return;
+function uploadPhotos(files) {
+    if (editorBusy || locked() || !photosReady || !files.length) return;
     const message = element("photo-message");
     if (files.length + photos.length > 20 || files.some(f => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size <= 0 || f.size > 25 * 1024 * 1024)) {
-        message.textContent = "Choose JPEG, PNG or WebP files under 25 MB, with at most 20 photographs total.";
-        return;
+        message.textContent = "Choose JPEG, PNG or WebP files up to 25 MB, with at most 20 photographs total."; return;
     }
-    const id = editingProduct.id;
-    const version = photoVersion;
-    const keys = photos.map(p => p.key);
-    const bar = element("photo-progress");
-    setEditorBusy(true);
-    bar.hidden = false;
-    let completed = 0;
-    let failure = "";
-    try {
-        for (const file of files) {
-            if (version !== photoVersion) return;
-            message.textContent = `Uploading ${completed + 1} of ${files.length}: ${file.name}`;
-            bar.value = 0;
-            const upload = await productRequest("POST", id, {contentType: file.type, size: file.size}, "/images/upload");
-            if (version !== photoVersion) return;
-            await uploadFile(file, upload, value => { if (version === photoVersion) bar.value = value; });
-            if (version !== photoVersion) return;
-            const saved = await productRequest("PUT", id, {images: [...keys, upload.key]}, "/images");
-            if (version !== photoVersion) return;
-            keys.push(upload.key);
-            editingProduct.images = saved.images;
-            completed++;
-        }
-    } catch (error) { failure = error.message; }
-    finally {
-        if (version === photoVersion) {
-            bar.hidden = true;
-            await loadPhotos();
-            if (photosReady) message.textContent = failure ? `${completed} saved. ${failure}` : `${completed} photograph(s) uploaded and saved.`;
-        }
-        setEditorBusy(false);
-    }
+    for (const file of files) photos.push({key: `local-${crypto.randomUUID()}`, file, previewUrl: URL.createObjectURL(file)});
+    photoDirty = true;
+    renderPhotos();
+    message.textContent = "Photographs ready. Save draft or publish to upload.";
 }
 element("photo-add").addEventListener("click", () => element("photo-input").click());
 element("photo-input").addEventListener("change", event => {

@@ -193,7 +193,7 @@
                         <p id="photo-message" role="status"></p>
                         <progress id="photo-progress" max="100" value="0" hidden></progress>
                         <div id="photo-gallery"></div>
-                        <small>First photograph is the primary image. Drag to reorder or use the arrow buttons. Photo changes save immediately. JPEG, PNG or WebP; up to 25 MB each, 20 per product.</small>
+                        <small>First photograph is the primary image. Drag to reorder or use the arrow buttons. Photograph changes are saved when you save a draft or publish. JPEG, PNG or WebP; up to 25 MB each, 20 per product.</small>
 
                     </article>
 
@@ -275,9 +275,9 @@
                             </label>
                         </div>
 
-                        <label>Publication status</label>
+                        <label hidden>Publication status</label>
 
-                        <div class="toggle-group">
+                        <div class="toggle-group" hidden>
                             <label class="toggle-option">
                                 <input type="radio"
                                        name="publication"
@@ -320,8 +320,9 @@
 
                         <button id="save-product-button"
                                 type="submit">
-                            Save product
+                            Save draft
                         </button>
+                        <button id="publish-product-button" type="submit">Publish</button>
 
                     </div>
 
