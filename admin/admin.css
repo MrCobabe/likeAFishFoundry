@@ -616,3 +616,18 @@ button.danger:hover:not(:disabled) {
 #order-detail #order-save { width:100%; }
 #order-detail #order-email-state { font-size:12px; }
 @media(max-width:480px) { #order-detail .panel { padding:14px; } #orders-panel .order-summary > div { padding:10px; } }
+
+/* Customer notifications */
+.notification-panel { margin-top:24px; padding-top:20px; border-top:1px solid var(--border); }
+.notification-panel h3 { margin-bottom:8px; }
+.notification-note, .notification-row p, #email-action-message { font-size:13px; min-height:0; }
+.notification-row { padding:14px 0; border-bottom:1px solid var(--border); }
+.notification-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.notification-status { font-size:12px; color:var(--muted); }
+.notification-status.state-sent { color:var(--green); }
+.notification-status.state-failed { color:#ed9696; }
+.notification-status.state-uncertain, .notification-status.state-sending { color:#f2c477; }
+.notification-row p { margin:8px 0; }
+.notification-row small { overflow-wrap:anywhere; margin:6px 0; }
+.notification-row button { margin-top:10px; padding:9px 14px; font-size:13px; }
+#email-action-message { color:var(--bronze); overflow-wrap:anywhere; }

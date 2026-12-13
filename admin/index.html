@@ -9,7 +9,7 @@
 
     <title>Administration | Like a Fish Foundry</title>
 
-    <link rel="stylesheet" href="admin.css?v=orders-2">
+    <link rel="stylesheet" href="admin.css?v=email-1">
 </head>
 <body>
 
@@ -157,7 +157,7 @@
  <div class="order-summary"><div>Awaiting shipment<strong id="orders-awaiting">—</strong></div><div>Shipped<strong id="orders-shipped">—</strong></div><div>Total orders<strong id="orders-count">—</strong></div><div>Gross paid total<strong id="orders-total">—</strong></div></div>
  <div class="catalog-tools"><input id="orders-search" type="search" placeholder="Search orders…" aria-label="Search orders"><select id="orders-filter" aria-label="Filter orders"><option value="all">All orders</option><option value="UNFULFILLED">Awaiting shipment</option><option value="SHIPPED">Shipped</option></select></div>
  <p id="orders-message" role="status"></p><div id="orders-list"></div>
- <section id="order-detail" hidden><button id="order-back" class="secondary">← Back to orders</button><h3 id="order-title"></h3><p id="order-state"></p><div class="order-detail-grid"><article class="panel"><h3>Purchased castings</h3><div id="order-items"></div><dl id="order-totals"></dl></article><article class="panel details-panel"><h3>Customer and shipping</h3><p id="order-customer"></p><pre id="order-address"></pre><button id="order-copy" class="secondary">Copy shipping address</button><h3>Shipment</h3><p id="order-shipped-date"></p><form id="order-shipment-form"><label for="order-carrier">Carrier</label><select id="order-carrier"><option>USPS</option><option>UPS</option><option>FedEx</option><option>Other</option></select><label for="order-tracking">Tracking number</label><input id="order-tracking" required maxlength="100" pattern="[A-Za-z0-9 \-]+"><button id="order-save" type="submit">Mark as shipped</button></form><p><a id="order-track-link" target="_blank" rel="noopener noreferrer" hidden>Track shipment</a></p><p id="order-email-state"></p></article></div><p id="order-detail-message" role="status"></p></section>
+ <section id="order-detail" hidden><button id="order-back" class="secondary">← Back to orders</button><h3 id="order-title"></h3><p id="order-state"></p><div class="order-detail-grid"><article class="panel"><h3>Purchased castings</h3><div id="order-items"></div><dl id="order-totals"></dl></article><article class="panel details-panel"><h3>Customer and shipping</h3><p id="order-customer"></p><pre id="order-address"></pre><button id="order-copy" class="secondary">Copy shipping address</button><h3>Shipment</h3><p id="order-shipped-date"></p><form id="order-shipment-form"><label for="order-carrier">Carrier</label><select id="order-carrier"><option>USPS</option><option>UPS</option><option>FedEx</option><option>Other</option></select><label for="order-tracking">Tracking number</label><input id="order-tracking" required maxlength="100" pattern="[A-Za-z0-9 \-]+"><button id="order-save" type="submit">Mark as shipped</button></form><p><a id="order-track-link" target="_blank" rel="noopener noreferrer" hidden>Track shipment</a></p><section class="notification-panel" aria-labelledby="notification-heading"><h3 id="notification-heading">Customer notifications</h3><p class="notification-note">Development emails go to your test inbox. Sent means accepted by SES, not confirmed delivered.</p><div id="order-email-state"></div><p id="email-action-message" role="status"></p></section></article></div><p id="order-detail-message" role="status"></p></section>
 </section>
 
         <section id="settings-panel" class="panel details-panel" hidden>
@@ -353,7 +353,7 @@
     <button type="button" id="photo-close" class="secondary">Close preview</button>
     <img id="photo-full" alt="Full-size product photograph">
 </dialog>
-<script type="module" src="admin.bundle.js"></script>
+<script type="module" src="admin.bundle.js?v=email-1"></script>
 
 </body>
 </html>
