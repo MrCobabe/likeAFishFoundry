@@ -246,6 +246,9 @@ element("retry-button").addEventListener("click", async () => {
 });
 
 onSessionExpired(() => {
+    clearFinancials();
+    element("financial-panel").hidden = true;
+
     element("user-email").textContent = "";
 
     clearOrders();
@@ -934,5 +937,269 @@ async function manageOrderEmail(kind, state) {
         orderBusy = false; controls.forEach(k => element(k).disabled = false); if(selectedOrder) renderNotifications(selectedOrder);
     }
 }
+
+
+// Financial dashboard
+
+const financialEndpoint = ADMIN_PRODUCTS_ENDPOINT.replace(
+    /products$/, "financial/summary"
+);
+
+const annualThreshold = 500000;
+let financialVersion = 0;
+
+const financialMonths = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];
+
+const financialMoney = cents =>
+    new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD"
+    }).format(cents / 100);
+
+function financialCurrentYear() {
+    return Number(new Intl.DateTimeFormat("en-US", {
+        year: "numeric",
+        timeZone: "America/Boise"
+    }).format(new Date()));
+}
+
+function initializeFinancialYears() {
+    const select = element("financial-year");
+    const current = financialCurrentYear();
+
+    select.replaceChildren();
+
+    for (let year = current; year >= 2026; year--) {
+        const option = document.createElement("option");
+        option.value = String(year);
+        option.textContent = String(year);
+        select.append(option);
+    }
+
+    select.value = String(current);
+}
+
+function clearFinancials() {
+    financialVersion++;
+
+    element("financial-content").hidden = true;
+    element("financial-total").textContent = "—";
+    element("financial-remaining").textContent = "—";
+    element("financial-chart").replaceChildren();
+    element("financial-month-detail").textContent = "";
+    element("financial-message").textContent = "";
+    element("financial-percent").textContent = "0%";
+
+    const fill = element("financial-progress-fill");
+    fill.style.width = "0%";
+    fill.className = "";
+
+    const progress = element("financial-progress");
+    progress.setAttribute("aria-valuenow", "0");
+    progress.removeAttribute("aria-valuetext");
+
+    element("financial-refresh").disabled = false;
+}
+
+function renderFinancials(data, year) {
+    const validCents = value =>
+        Number.isSafeInteger(value) && value >= 0;
+
+    const total = data?.annual?.grossRevenueCents;
+
+    if (
+        data?.year !== year ||
+        data?.currency !== "USD" ||
+        !validCents(total) ||
+        !Array.isArray(data.months) ||
+        data.months.length !== 12
+    ) {
+        throw Error("Unexpected financial summary.");
+    }
+
+    const monthly = Array.from({length: 12}, (_, index) => {
+        const matches = data.months.filter(
+            m => m.month === index + 1
+        );
+
+        if (
+            matches.length !== 1 ||
+            !validCents(matches[0].grossRevenueCents)
+        ) {
+            throw Error("Invalid monthly revenue data.");
+        }
+
+        return matches[0].grossRevenueCents;
+    });
+
+    if (monthly.reduce((sum, value) => sum + value, 0) !== total) {
+        throw Error("Monthly and annual totals do not match.");
+    }
+
+    const remaining = Math.max(0, annualThreshold - total);
+    const percent = total / annualThreshold * 100;
+
+    element("financial-total").textContent =
+        financialMoney(total);
+
+    element("financial-remaining").textContent =
+        financialMoney(remaining);
+
+    element("financial-percent").textContent =
+        `${percent.toFixed(2)}% reached`;
+
+    const fill = element("financial-progress-fill");
+
+    fill.style.width = `${Math.min(100, percent)}%`;
+
+    fill.className =
+        total >= 500000 ? "limit-reached" :
+        total >= 450000 ? "near-limit" :
+        total >= 400000 ? "warning" : "";
+
+    element("financial-progress").setAttribute(
+        "aria-valuenow",
+        String(Math.min(total, annualThreshold) / 100)
+    );
+
+    element("financial-progress").setAttribute(
+        "aria-valuetext",
+        `${financialMoney(total)} of $5,000`
+    );
+
+    const chart = element("financial-chart");
+    chart.replaceChildren();
+
+    const maximum = Math.max(1, ...monthly);
+
+    monthly.forEach((amount, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "financial-month";
+
+        const description =
+            `${financialMonths[index]} ${year}: ${financialMoney(amount)}`;
+
+        button.title = description;
+        button.setAttribute("aria-label", description);
+
+        const area = document.createElement("span");
+        area.className = "financial-bar-area";
+
+        const bar = document.createElement("span");
+        bar.className = "financial-bar";
+        bar.style.height = `${amount / maximum * 100}%`;
+
+        area.append(bar);
+
+        const label = document.createElement("span");
+        label.textContent = financialMonths[index];
+
+        button.append(area, label);
+
+        const showAmount = () => {
+            element("financial-month-detail").textContent =
+                description;
+        };
+
+        button.addEventListener("click", showAmount);
+        button.addEventListener("focus", showAmount);
+        button.addEventListener("mouseenter", showAmount);
+
+        chart.append(button);
+    });
+
+    element("financial-month-detail").textContent =
+        "Select a month to view its revenue.";
+
+    element("financial-content").hidden = false;
+}
+
+async function loadFinancials() {
+    clearFinancials();
+
+    const version = financialVersion;
+    const year = Number(element("financial-year").value);
+    const message = element("financial-message");
+
+    const active = () =>
+        version === financialVersion &&
+        !element("financial-panel").hidden &&
+        !element("dashboard").hidden;
+
+    element("financial-refresh").disabled = true;
+    message.textContent = "Loading financial overview…";
+
+    try {
+        const user = await initializeAuth();
+
+        if (!active()) return;
+
+        if (!user || user.expired || !user.access_token) {
+            throw Error("Your session has expired. Please sign in again.");
+        }
+
+        const response = await fetch(
+            `${financialEndpoint}?year=${encodeURIComponent(year)}`,
+            {
+                method: "GET",
+                cache: "no-store",
+                headers: {
+                    Authorization: `Bearer ${user.access_token}`,
+                    Accept: "application/json"
+                }
+            }
+        );
+
+        if (!active()) return;
+
+        if (response.status === 401 || response.status === 403) {
+            throw Error("Access denied. Please sign in again.");
+        }
+
+        if (!response.ok) {
+            throw Error(`Financial API: HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (!active()) return;
+
+        renderFinancials(data, year);
+        message.textContent = "";
+
+    } catch (error) {
+        if (active()) {
+            message.textContent = error.message;
+        }
+    } finally {
+        if (active()) {
+            element("financial-refresh").disabled = false;
+        }
+    }
+}
+
+element("financial-open").onclick = () => {
+    requestVersion++;
+
+    element("products-panel").hidden = true;
+    element("dashboard-cards").hidden = true;
+    element("financial-panel").hidden = false;
+
+    initializeFinancialYears();
+    loadFinancials();
+};
+
+element("financial-close").onclick = () => {
+    clearFinancials();
+    element("financial-panel").hidden = true;
+    element("dashboard-cards").hidden = false;
+};
+
+element("financial-refresh").onclick = loadFinancials;
+element("financial-year").onchange = loadFinancials;
 
 start();

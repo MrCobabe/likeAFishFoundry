@@ -9,7 +9,7 @@
 
     <title>Administration | Like a Fish Foundry</title>
 
-    <link rel="stylesheet" href="admin.css?v=email-1">
+    <link rel="stylesheet" href="admin.css?v=financial-1">
 </head>
 <body>
 
@@ -79,6 +79,14 @@
                     and track shipments.</p>
                 <button id="orders-open">View orders</button>
                 <small>Development orders</small>
+            </article>
+
+
+            <article class="panel">
+                <h3>Financials</h3>
+                <p>Track annual revenue and sales thresholds.</p>
+                <button id="financial-open">View financials</button>
+                <small>Annual sales overview</small>
             </article>
 
             <article class="panel">
@@ -159,6 +167,69 @@
  <p id="orders-message" role="status"></p><div id="orders-list"></div>
  <section id="order-detail" hidden><button id="order-back" class="secondary">← Back to orders</button><h3 id="order-title"></h3><p id="order-state"></p><div class="order-detail-grid"><article class="panel"><h3>Purchased castings</h3><div id="order-items"></div><dl id="order-totals"></dl></article><article class="panel details-panel"><h3>Customer and shipping</h3><p id="order-customer"></p><pre id="order-address"></pre><button id="order-copy" class="secondary">Copy shipping address</button><h3>Shipment</h3><p id="order-shipped-date"></p><form id="order-shipment-form"><label for="order-carrier">Carrier</label><select id="order-carrier"><option>USPS</option><option>UPS</option><option>FedEx</option><option>Other</option></select><label for="order-tracking">Tracking number</label><input id="order-tracking" required maxlength="100" pattern="[A-Za-z0-9 \-]+"><button id="order-save" type="submit">Mark as shipped</button></form><p><a id="order-track-link" target="_blank" rel="noopener noreferrer" hidden>Track shipment</a></p><section class="notification-panel" aria-labelledby="notification-heading"><h3 id="notification-heading">Customer notifications</h3><p class="notification-note">Development emails go to your test inbox. Sent means accepted by SES, not confirmed delivered.</p><div id="order-email-state"></div><p id="email-action-message" role="status"></p></section></article></div><p id="order-detail-message" role="status"></p></section>
 </section>
+
+
+        <section id="financial-panel" class="panel" hidden>
+            <div class="products-heading">
+                <div>
+                    <span class="eyebrow">REVENUE</span>
+                    <h2>Financial overview</h2>
+                </div>
+                <div class="heading-actions">
+                    <button id="financial-refresh" class="secondary">
+                        Refresh
+                    </button>
+                    <button id="financial-close" class="secondary">
+                        Back to dashboard
+                    </button>
+                </div>
+            </div>
+
+            <div class="financial-toolbar">
+                <label for="financial-year">Calendar year</label>
+                <select id="financial-year"></select>
+            </div>
+
+            <p id="financial-message" role="status"></p>
+
+            <div id="financial-content" hidden>
+                <div class="financial-summary">
+                    <div>
+                        Annual revenue
+                        <strong id="financial-total">—</strong>
+                    </div>
+                    <div>
+                        Remaining until $5,000
+                        <strong id="financial-remaining">—</strong>
+                    </div>
+                </div>
+
+                <div class="financial-progress-track"
+                     role="progressbar"
+                     aria-label="Annual revenue threshold"
+                     aria-valuemin="0"
+                     aria-valuemax="5000"
+                     aria-valuenow="0"
+                     id="financial-progress">
+                    <div id="financial-progress-fill"></div>
+                </div>
+
+                <div class="financial-progress-label">
+                    <span id="financial-percent">0%</span>
+                    <span>$5,000</span>
+                </div>
+
+                <h3>Monthly revenue</h3>
+                <div id="financial-chart"></div>
+                <p id="financial-month-detail" role="status"></p>
+
+                <small>
+                    Revenue includes shipping and excludes collected
+                    sales tax. Email reminders at $4,000, $4,500
+                    and $5,000.
+                </small>
+            </div>
+        </section>
 
         <section id="settings-panel" class="panel details-panel" hidden>
 <div class="products-heading"><h2>Shipping settings</h2><button id="settings-close" class="secondary">Back to dashboard</button></div>
@@ -353,7 +424,7 @@
     <button type="button" id="photo-close" class="secondary">Close preview</button>
     <img id="photo-full" alt="Full-size product photograph">
 </dialog>
-<script type="module" src="admin.bundle.js?v=email-1"></script>
+<script type="module" src="admin.bundle.js?v=financial-1"></script>
 
 </body>
 </html>
