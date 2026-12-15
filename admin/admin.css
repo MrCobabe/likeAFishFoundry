@@ -833,3 +833,13 @@ button.danger:hover:not(:disabled) {
 #custom-preview-image { display:block; max-width:100%; max-height:70vh; margin:12px auto 0; object-fit:contain; }
 @media(max-width:900px){#dashboard-cards{grid-template-columns:repeat(6,minmax(0,1fr));} .dashboard-tile:nth-child(4){grid-column:2/span 2;}}
 @media(max-width:520px){#dashboard-cards{grid-template-columns:repeat(4,minmax(0,1fr));}.dashboard-tile:nth-child(4){grid-column:span 2;}.dashboard-tile:last-child{grid-column:2/span 2;}#custom-panel{padding:14px;}.custom-components{grid-template-columns:1fr;}}
+
+.custom-quote { margin-top:24px; padding:18px; border:1px solid var(--border); border-radius:12px; }
+.quote-fields { border:0; padding:0; margin:0; min-width:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; }
+.quote-fields label { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.quote-fields label:last-child { grid-column:1/-1; }
+.quote-fields input,.quote-fields textarea { box-sizing:border-box; width:100%; min-width:0; background:var(--background); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font:inherit; }
+.quote-totals { margin:18px 0; max-width:420px; margin-left:auto; }
+.quote-totals div { display:flex; justify-content:space-between; gap:12px; padding:8px 0; }
+.quote-totals div:last-child { border-top:1px solid var(--border); font-size:1.2em; }
+.quote-actions { display:flex; flex-wrap:wrap; gap:10px; }
