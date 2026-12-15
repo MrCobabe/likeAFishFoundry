@@ -244,24 +244,54 @@ export async function uploadMultiThumbnail(
     fileId,
     thumbnail
 ) {
-    const result = await post("/custom/multi/thumbnail", {
-        ...uploadCredentials(authorization),
-        fileId,
-        fileSize: thumbnail.size
-    });
+    let stage = "validation";
 
-    if (
-        result.fileId !== fileId ||
-        !result.uploadUrl
-    ) {
-        throw new Error("Invalid thumbnail authorization.");
+    try {
+        if (!(thumbnail instanceof Blob)) {
+            throw new Error("Invalid thumbnail blob.");
+        }
+
+        console.info("[Thumbnail] Preparing upload", {
+            size: thumbnail.size,
+            type: thumbnail.type
+        });
+
+        stage = "authorization";
+
+        const result = await post("/custom/multi/thumbnail", {
+            ...uploadCredentials(authorization),
+            fileId,
+            fileSize: thumbnail.size
+        });
+
+        if (
+            result.fileId !== fileId ||
+            !result.uploadUrl
+        ) {
+            throw new Error("Invalid thumbnail authorization.");
+        }
+
+        console.info("[Thumbnail] Authorization received");
+
+        stage = "S3 upload";
+
+        await uploadFile(
+            result,
+            thumbnail,
+            "image/webp"
+        );
+
+        console.info("[Thumbnail] Upload successful");
+
+    } catch (error) {
+        console.warn("[Thumbnail] Upload failed", {
+            stage,
+            status: error.status ?? null,
+            errorType: error.name
+        });
+
+        throw error;
     }
-
-    await uploadFile(
-        result,
-        thumbnail,
-        "image/webp"
-    );
 }
 
 function validateMultiStatus(result, authorization) {
