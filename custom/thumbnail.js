@@ -46,9 +46,9 @@ export async function generateThumbnail(file) {
         scene.background = new THREE.Color(0x151815);
 
         material = new THREE.MeshStandardMaterial({
-            color: 0xb58b50,
-            metalness: 0.35,
-            roughness: 0.48
+            color: 0x94603c,
+            metalness: 0.50,
+            roughness: 0.42
         });
 
         const mesh = new THREE.Mesh(geometry, material);

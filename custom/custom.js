@@ -1,3 +1,5 @@
+import { openThumbnailViewer } from "./thumbnail-viewer.js";
+
 import {
     MultiUploadSession
 } from "./multi-upload-session.js";
@@ -337,7 +339,32 @@ async function preparePreview(component) {
         image.src = component.previewUrl;
         image.alt = `Preview of ${component.file.name}`;
 
-        component.preview.replaceChildren(image);
+        const previewButton =
+            document.createElement("button");
+
+        previewButton.type = "button";
+        previewButton.className =
+            "quote-thumbnail-button";
+
+        previewButton.setAttribute(
+            "aria-label",
+            `Enlarge preview of ${component.file.name}`
+        );
+
+        previewButton.title = "Click to enlarge";
+
+        previewButton.addEventListener("click", () => {
+            openThumbnailViewer(
+                component.previewUrl,
+                component.file.name
+            );
+        });
+
+        previewButton.append(image);
+
+        component.preview.replaceChildren(
+            previewButton
+        );
 
         component.previewStatus.textContent =
             "Preview ready";
