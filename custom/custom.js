@@ -304,9 +304,26 @@ async function preparePreview(component) {
 
         if (!components.includes(component)) return;
 
-        const thumbnail = await generateThumbnail(
-            component.file
-        );
+        let thumbnail;
+
+        if (component.file.size > 20 * 1024 * 1024) {
+            const { generateLargeThumbnail } =
+                await import("./large-thumbnail.js");
+
+            thumbnail = await generateLargeThumbnail(
+                component.file,
+                (message, percent) => {
+                    if (components.includes(component)) {
+                        component.previewStatus.textContent =
+                            `${message} ${percent}%`;
+                    }
+                }
+            );
+        } else {
+            thumbnail = await generateThumbnail(
+                component.file
+            );
+        }
 
         if (!components.includes(component)) return;
 

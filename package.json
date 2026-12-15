@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build:admin": "esbuild admin/admin.js --bundle --format=esm --minify --outfile=admin/admin.bundle.js",
-    "build:custom": "esbuild custom/thumbnail.js --bundle --format=esm --minify --outfile=custom/thumbnail.bundle.js && esbuild custom/custom.js --bundle --format=esm --minify --external:./thumbnail.bundle.js --outfile=custom/custom.bundle.js"
+    "build:custom": "esbuild custom/thumbnail.js --bundle --format=esm --minify --outfile=custom/thumbnail.bundle.js && esbuild custom/thumbnail-worker.js --bundle --format=esm --minify --outfile=custom/thumbnail-worker.bundle.js && esbuild custom/custom.js --bundle --format=esm --minify --external:./thumbnail.bundle.js --outfile=custom/custom.bundle.js"
   },
   "repository": {
     "type": "git",
