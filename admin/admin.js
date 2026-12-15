@@ -1,3 +1,4 @@
+import { setupCustomRequests, clearCustomRequests } from "./custom-requests.js";
 
 import {
     initializeAuth,
@@ -246,6 +247,8 @@ element("retry-button").addEventListener("click", async () => {
 });
 
 onSessionExpired(() => {
+    clearCustomRequests();
+    element("custom-panel").hidden = true;
     clearFinancials();
     element("financial-panel").hidden = true;
 
@@ -1202,4 +1205,5 @@ element("financial-close").onclick = () => {
 element("financial-refresh").onclick = loadFinancials;
 element("financial-year").onchange = loadFinancials;
 
+setupCustomRequests();
 start();

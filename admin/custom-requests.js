@@ -1,0 +1,32 @@
+import { initializeAuth } from './auth.js';
+const el = id => document.getElementById(id);
+const endpoint = 'https://suoyz1vzm5.execute-api.us-east-2.amazonaws.com/admin/custom-requests';
+let requests = [], version = 0;
+const node = (tag, text, cls) => { const n = document.createElement(tag); if(text != null) n.textContent = text; if(cls) n.className = cls; return n; };
+const date = value => value ? new Date(value).toLocaleString() : '—';
+const size = value => value >= 1048576 ? `${(value/1048576).toFixed(1)} MiB` : `${Math.round(value/1024*10)/10} KiB`;
+const state = value => String(value || 'UNKNOWN').replaceAll('_',' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+async function api(path='') {
+ const user = await initializeAuth();
+ if (!user || user.expired || !user.access_token) throw Error('Please sign in again.');
+ const r = await fetch(endpoint+path,{cache:'no-store',headers:{Authorization:`Bearer ${user.access_token}`,Accept:'application/json'}});
+ if (!r.ok) throw Error(`Request failed (HTTP ${r.status}).`);
+ return r.json();
+}
+const active = v => v === version && !el('custom-panel').hidden && !el('dashboard').hidden;
+export function clearCustomRequests(){
+ version++; requests=[]; el('custom-list').replaceChildren(); el('custom-detail').replaceChildren(); el('custom-detail').hidden=true; el('custom-list-view').hidden=false; el('custom-message').textContent=''; el('custom-search').value=''; el('custom-filter').value='all'; el('custom-refresh').disabled=false;
+ for(const id of ['custom-new','custom-awaiting','custom-production','custom-completed']) el(id).textContent='—';
+ el('custom-preview').close(); el('custom-preview-image').removeAttribute('src');
+}
+function render(){
+ const q=el('custom-search').value.trim().toLowerCase(), filter=el('custom-filter').value;
+ const list=el('custom-list'); list.replaceChildren();
+ for(const [id,states] of [['custom-new',['NEW']],['custom-awaiting',['QUOTED','AWAITING_PAYMENT']],['custom-production',['PAID','IN_PRODUCTION']],['custom-completed',['COMPLETED','SHIPPED']]]) el(id).textContent=requests.filter(r=>states.includes(r.status)).length;
+ const visible=requests.filter(r=>(filter==='all'||r.status===filter)&&[r.requestId,r.customer?.name,r.customer?.email,r.message,...(r.fileNames||[])].join(' ').toLowerCase().includes(q));
+ for(const r of visible){const b=node('button',null,'secondary order-row custom-row'); b.type='button'; const info=node('div',null,'order-row-info'); info.append(node('strong',r.customer?.name||'Unnamed customer'),node('small',`${r.fileCount} component(s) · Quantity ${r.quantity} · ${date(r.createdAt)}`),node('small',(r.fileNames||[]).join(', '))); b.append(info,node('span',state(r.status),'custom-state')); b.onclick=()=>detail(r.requestId); list.append(b);}
+ el('custom-message').textContent=`${visible.length} of ${requests.length} requests shown.`;
+}
+async function load(){clearCustomRequests(); const v=version; el('custom-refresh').disabled=true; el('custom-message').textContent='Loading requests…'; try{const data=await api(); if(!active(v))return; if(!Array.isArray(data.requests))throw Error('Unexpected request response.'); requests=data.requests; render();}catch(e){if(active(v))el('custom-message').textContent=e.message;}finally{if(active(v))el('custom-refresh').disabled=false;}}
+async function detail(id){const v=++version; const d=el('custom-detail'); d.replaceChildren(); d.hidden=false; el('custom-list-view').hidden=true; el('custom-message').textContent='Loading request…'; const back=node('button','← Back to requests','secondary'); back.onclick=()=>{version++;d.replaceChildren();d.hidden=true;el('custom-list-view').hidden=false;render();}; d.append(back); try{const r=await api('/'+encodeURIComponent(id));if(!active(v))return; d.append(node('h3',r.customer?.name||'Customer'),node('p',`${r.customer?.email||'—'} · ${state(r.status)} · ${date(r.createdAt)}`),node('p',`Reference: ${r.requestId} · Quantity: ${r.quantity}`),node('h3','Customer request'),node('div',r.message||'No message','custom-message-text'),node('h3','STL components')); const grid=node('div',null,'custom-components');d.append(grid);for(const f of r.files||[]){const card=node('article',null,'custom-component');if(f.thumbnailUrl){const b=node('button',null,'custom-thumb');const img=node('img');img.src=f.thumbnailUrl;img.alt=`Bronze preview of ${f.fileName}`;img.referrerPolicy='no-referrer';img.onerror=()=>{b.replaceChildren(node('span','Preview unavailable'));b.disabled=true;};b.append(img);b.onclick=()=>{el('custom-preview-image').src=f.thumbnailUrl;el('custom-preview-image').alt=img.alt;el('custom-preview-title').textContent=f.fileName;el('custom-preview').showModal();};card.append(b);}else card.append(node('div','No preview available','custom-thumb-placeholder'));card.append(node('strong',f.fileName),node('small',`${size(f.modelSize)} · ${state(f.modelStatus)}`));const b=node('button','Download STL','secondary');b.disabled=f.modelStatus!=='AVAILABLE';const msg=node('small','');b.onclick=async()=>{b.disabled=true;msg.textContent='Preparing download…';try{const result=await api(`/${encodeURIComponent(id)}/files/${encodeURIComponent(f.fileId)}/download`);if(!active(v))return;const url=new URL(result.downloadUrl);if(url.protocol!=='https:'||!url.hostname.endsWith('.amazonaws.com'))throw Error('Unexpected download address.');const a=node('a');a.href=url.href;a.rel='noreferrer';a.download=f.fileName;document.body.append(a);a.click();a.remove();msg.textContent='Download requested.';}catch(e){if(active(v))msg.textContent=e.message;}finally{if(active(v))b.disabled=false;}};card.append(b,msg);grid.append(card);} d.append(node('p','Quote creation and production updates will be added next.'));el('custom-message').textContent='';}catch(e){if(active(v))el('custom-message').textContent=e.message;}}
+export function setupCustomRequests(){el('custom-open').onclick=()=>{el('products-panel').hidden=true;el('dashboard-cards').hidden=true;el('custom-panel').hidden=false;load();};el('custom-close').onclick=()=>{clearCustomRequests();el('custom-panel').hidden=true;el('dashboard-cards').hidden=false;};el('custom-refresh').onclick=load;el('custom-search').oninput=render;el('custom-filter').onchange=render;el('custom-preview-close').onclick=()=>el('custom-preview').close();el('custom-preview').addEventListener('close',()=>el('custom-preview-image').removeAttribute('src'));}

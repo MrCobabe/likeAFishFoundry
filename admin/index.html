@@ -9,7 +9,7 @@
 
     <title>Administration | Like a Fish Foundry</title>
 
-    <link rel="stylesheet" href="admin.css?v=financial-1">
+    <link rel="stylesheet" href="admin.css?v=custom-1">
 </head>
 <body>
 
@@ -64,49 +64,17 @@
         </div>
 
         <div class="dashboard-grid" id="dashboard-cards">
-
-            <article class="panel">
-                <h3>Products</h3>
-                <p>Manage miniatures, statues, photographs,
-                    prices and inventory.</p>
-                <button id="manage-products-button">Manage products</button>
-                <small>Development catalog</small>
-            </article>
-
-            <article class="panel">
-                <h3>Orders</h3>
-                <p>View purchases, manage fulfillment
-                    and track shipments.</p>
-                <button id="orders-open">View orders</button>
-                <small>Development orders</small>
-            </article>
-
-
-            <article class="panel">
-                <h3>Financials</h3>
-                <p>Track annual revenue and sales thresholds.</p>
-                <button id="financial-open">View financials</button>
-                <small>Annual sales overview</small>
-            </article>
-
-            <article class="panel">
-                <h3>Custom castings</h3>
-                <p>Manage customer requests and
-                    custom casting quotes.</p>
-                <button disabled>View requests</button>
-                <small>Coming soon</small>
-            </article>
-
-            <article class="panel">
-                <h3>Store settings</h3>
-                <p>Configure payments, shipping
-                    and storefront preferences.</p>
-                <button id="settings-open">Store settings</button>
-                <small>Shipping configuration</small>
-            </article>
-
-        </div>
-
+<button type="button" class="panel dashboard-tile" id="manage-products-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9"/></svg><strong>Products</strong><small>Manage catalog and inventory</small></button>
+<button type="button" class="panel dashboard-tile" id="orders-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l2 14H3z M8 8V5a4 4 0 0 1 8 0v3"/></svg><strong>Orders</strong><small>Purchases and shipments</small></button>
+<button type="button" class="panel dashboard-tile" id="custom-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 7-4 4-7-7z M12 10L3 19l2 2 9-9"/></svg><strong>Custom castings</strong><small>Requests and projects</small></button>
+<button type="button" class="panel dashboard-tile" id="financial-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18 M7 16v-4 M12 16V8 M17 16V4"/></svg><strong>Financials</strong><small>Revenue and thresholds</small></button>
+<button type="button" class="panel dashboard-tile" id="settings-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6"/></svg><strong>Store settings</strong><small>Shipping and preferences</small></button>
+</div>
+<section id="custom-panel" class="panel" hidden>
+<div class="products-heading"><div><span class="eyebrow">CUSTOM WORK</span><h2>Custom castings</h2></div><div class="heading-actions"><button id="custom-refresh" class="secondary">Refresh</button><button id="custom-close" class="secondary">Back to dashboard</button></div></div>
+<p id="custom-message" role="status"></p>
+<div id="custom-list-view"><div class="order-summary"><div>New requests<strong id="custom-new">—</strong></div><div>Awaiting payment<strong id="custom-awaiting">—</strong></div><div>In production<strong id="custom-production">—</strong></div><div>Completed<strong id="custom-completed">—</strong></div></div>
+<div class="catalog-tools"><input id="custom-search" type="search" placeholder="Search customer, file or reference…" aria-label="Search requests"><select id="custom-filter" aria-label="Request status"><option value="all">All requests</option><option value="NEW">New requests</option></select></div><div id="custom-list"></div></div><div id="custom-detail" hidden></div></section>
         <section id="products-panel" class="panel" hidden>
             <div class="products-heading">
                 <div>
@@ -424,7 +392,8 @@
     <button type="button" id="photo-close" class="secondary">Close preview</button>
     <img id="photo-full" alt="Full-size product photograph">
 </dialog>
-<script type="module" src="admin.bundle.js?v=financial-1"></script>
+<dialog id="custom-preview"><h3 id="custom-preview-title"></h3><button id="custom-preview-close" class="secondary">Close preview</button><img id="custom-preview-image" alt="Bronze model preview" referrerpolicy="no-referrer"></dialog>
+<script type="module" src="admin.bundle.js?v=custom-1"></script>
 
 </body>
 </html>

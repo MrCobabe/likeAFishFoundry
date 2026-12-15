@@ -812,3 +812,24 @@ button.danger:hover:not(:disabled) {
         transition: none;
     }
 }
+
+/* Custom casting management and balanced dashboard navigation */
+#dashboard-cards { grid-template-columns: repeat(10,minmax(0,1fr)); gap:12px; }
+.dashboard-tile { grid-column:span 2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; min-width:0; padding:20px 10px; color:var(--text); background:var(--surface); }
+.dashboard-tile svg { width:32px; height:32px; color:var(--bronze); }
+.dashboard-tile small { margin:0; font-weight:400; line-height:1.4; }
+#custom-panel { margin-top:24px; }
+#custom-panel p { min-height:0; overflow-wrap:anywhere; }
+.custom-row { font-weight:400; }
+.custom-state { color:var(--bronze); }
+.custom-message-text { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:24px; }
+.custom-components { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+.custom-component { display:flex; flex-direction:column; gap:10px; min-width:0; padding:14px; border:1px solid var(--border); border-radius:10px; overflow-wrap:anywhere; }
+.custom-component small { margin:0; }
+.custom-thumb,.custom-thumb-placeholder { display:grid; place-items:center; aspect-ratio:1; width:100%; padding:0; background:var(--background); color:var(--muted); overflow:hidden; border-radius:8px; }
+.custom-thumb img { width:100%; height:100%; object-fit:contain; }
+#custom-preview { max-width:min(90vw,760px); background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; overflow-wrap:anywhere; }
+#custom-preview::backdrop { background:#000c; }
+#custom-preview-image { display:block; max-width:100%; max-height:70vh; margin:12px auto 0; object-fit:contain; }
+@media(max-width:900px){#dashboard-cards{grid-template-columns:repeat(6,minmax(0,1fr));} .dashboard-tile:nth-child(4){grid-column:2/span 2;}}
+@media(max-width:520px){#dashboard-cards{grid-template-columns:repeat(4,minmax(0,1fr));}.dashboard-tile:nth-child(4){grid-column:span 2;}.dashboard-tile:last-child{grid-column:2/span 2;}#custom-panel{padding:14px;}.custom-components{grid-template-columns:1fr;}}
