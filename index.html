@@ -136,6 +136,7 @@
     .product-image{aspect-ratio:1/1}.product h3{font-size:1.2rem;line-height:1.3;text-align:left}.product-bottom{gap:10px}.product-bottom .btn{min-height:40px}.image-nav button{padding:0;line-height:1}.image-dot{min-width:7px;min-height:7px}.image-dots{z-index:2}.form-field label{color:var(--ink)}.shop-dialog{margin:auto}.shop-dialog .btn{font-size:.88rem}.cart-thumb{width:64px;height:72px;object-fit:contain;background:#101210;border-radius:6px;flex:none}.cart-line span{overflow-wrap:anywhere}#cart-total{font-size:1.2rem;font-weight:750;color:var(--gold);text-align:right;margin:18px 0}.cart-note{margin:14px 0}.cart-line .btn{padding:8px 12px}#custom-casting .craft{align-items:start}#custom-casting .custom-showcase{min-height:0}#custom-casting .craft-art{min-height:240px}
     @media(max-width:800px){.nav-links{justify-content:flex-start;width:100%;gap:10px 16px}.brand-name{white-space:normal}.section-head h2{margin-top:5px}.product-image{aspect-ratio:1/1}}@media(max-width:520px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-body{padding:12px}.product h3{font-size:1rem}.product-bottom .btn{width:100%;font-size:.78rem;padding:8px}.price{font-size:1rem}.shop-tools .search{flex-basis:100%}.cart-thumb{width:48px;height:56px}.shop-dialog{padding:14px}.image-nav button{width:30px;height:30px}.product-category{font-size:.6rem;letter-spacing:.06em}}
   </style>
+  <link rel="stylesheet" href="custom/custom.css">
 </head>
 <body>
 
@@ -192,36 +193,42 @@
       <form class="upload-panel" id="quote-form">
         <div class="eyebrow">Start a project</div>
         <h3>Request a Casting Quote</h3>
-        <p>Upload your STL securely to request a casting quote. Your contact details and project notes will be connected to the quote request in the next setup step.</p>
+        <p>Bring your design to life in bronze. Upload your STL and tell us about your project to receive a personalized casting quote.</p>
         <div class="form-field">
           <label for="quote-name">Name *</label>
-          <input id="quote-name" name="name" type="text" autocomplete="name" required>
+          <input id="quote-name" name="name" type="text" autocomplete="name" maxlength="150" required>
         </div>
         <div class="form-field">
           <label for="quote-email">Email *</label>
-          <input id="quote-email" name="email" type="email" autocomplete="email" required>
+          <input id="quote-email" name="email" type="email" autocomplete="email" maxlength="254" required>
         </div>
         <div class="form-field">
           <label for="quote-file">STL file *</label>
-          <input id="quote-file" name="stl" type="file" accept=".stl,model/stl" required>
+          <div id="quote-drop-zone" class="quote-drop-zone">
+            <span class="quote-upload-icon" aria-hidden="true">⇧</span>
+            <strong>Choose or drop your STL file</strong>
+            <input id="quote-file" name="stl" type="file" accept=".stl,model/stl" required>
+            <span id="quote-file-info">No file selected</span>
+          </div>
+          <div id="quote-preview-panel" class="quote-preview-panel" hidden>
+            <img id="quote-preview" alt="Preview of your STL model" hidden>
+            <div>
+              <strong>Model preview</strong>
+              <p id="quote-preview-status">Preparing preview…</p>
+            </div>
+          </div>
           <small class="file-help">STL files only, up to 500 MB. Files are uploaded securely to private storage.</small>
         </div>
         <div class="form-field">
           <label for="quote-quantity">Estimated quantity</label>
-          <select id="quote-quantity" name="quantity">
-            <option value="unsure">Not sure yet</option>
-            <option value="1">1 piece</option>
-            <option value="2-5">2–5 pieces</option>
-            <option value="6-20">6–20 pieces</option>
-            <option value="20+">More than 20 pieces</option>
-          </select>
+          <input id="quote-quantity" name="quantity" type="number" min="1" max="1000" step="1" value="1" required>
         </div>
         <div class="form-field">
           <label for="quote-message">Tell us about your project *</label>
-          <textarea id="quote-message" name="message" rows="4" placeholder="Dimensions, intended use, quantity, or questions…" required></textarea>
+          <textarea id="quote-message" name="message" rows="4" maxlength="5000" placeholder="Dimensions, intended use, quantity, or questions…" required></textarea>
         </div>
-        <button class="btn" id="quote-submit" type="submit">Upload STL ↗</button>
-        <div id="upload-progress" class="upload-progress hidden" aria-hidden="true"><div id="upload-progress-bar" class="upload-progress-bar"></div></div>
+        <button class="btn" id="quote-submit" type="submit">Request Casting Quote ↗</button>
+        <div id="upload-progress" class="upload-progress hidden" role="progressbar" aria-label="STL upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="upload-progress-bar" class="upload-progress-bar"></div></div>
         <p id="quote-status" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -413,98 +420,6 @@
     }
   });
 
-  const STL_UPLOAD_ENDPOINT = "https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/stl-upload";
-  const QUOTE_SUBMIT_ENDPOINT = "https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/quote";
-  const MAX_STL_SIZE = 500 * 1024 * 1024;
-  const quoteForm = document.getElementById("quote-form");
-  const quoteFile = document.getElementById("quote-file");
-  const quoteSubmit = document.getElementById("quote-submit");
-  const quoteStatus = document.getElementById("quote-status");
-  const progress = document.getElementById("upload-progress");
-  const progressBar = document.getElementById("upload-progress-bar");
-
-  function uploadStl(url, file) {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("PUT", url);
-      xhr.setRequestHeader("Content-Type", "model/stl");
-      xhr.upload.addEventListener("progress", event => {
-        if (!event.lengthComputable) return;
-        const percent = Math.round((event.loaded / event.total) * 100);
-        progressBar.style.width = `${percent}%`;
-        quoteStatus.textContent = `Uploading STL… ${percent}%`;
-      });
-      xhr.addEventListener("load", () => {
-        if (xhr.status >= 200 && xhr.status < 300) resolve();
-        else reject(new Error(`S3 upload failed (${xhr.status}).`));
-      });
-      xhr.addEventListener("error", () => reject(new Error("The STL upload could not be completed.")));
-      xhr.send(file);
-    });
-  }
-
-  quoteForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const file = quoteFile.files[0];
-    if (!file) { quoteStatus.textContent = "Please choose an STL file."; return; }
-    if (!file.name.toLowerCase().endsWith(".stl")) { quoteStatus.textContent = "Please choose a file ending in .stl."; return; }
-    if (file.size <= 0 || file.size > MAX_STL_SIZE) { quoteStatus.textContent = "STL files must be 500 MB or smaller."; return; }
-
-    quoteSubmit.disabled = true;
-    quoteFile.disabled = true;
-    progress.classList.remove("hidden");
-    progressBar.style.width = "0%";
-    quoteStatus.textContent = "Preparing secure upload…";
-
-    try {
-      const response = await fetch(STL_UPLOAD_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileName: file.name, fileSize: file.size })
-      });
-      const result = await response.json();
-      if (!response.ok || !result.uploadUrl) throw new Error(result.error || "Unable to prepare the STL upload.");
-
-      await uploadStl(result.uploadUrl, file);
-      quoteForm.dataset.uploadId = result.uploadId || "";
-      quoteForm.dataset.objectKey = result.objectKey || "";
-      progressBar.style.width = "100%";
-      quoteStatus.textContent = "STL uploaded. Sending your quote request…";
-
-      const quoteResponse = await fetch(QUOTE_SUBMIT_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: document.getElementById("quote-name").value.trim(),
-          email: document.getElementById("quote-email").value.trim(),
-          quantity: document.getElementById("quote-quantity").value,
-          message: document.getElementById("quote-message").value.trim(),
-          uploadId: result.uploadId || "",
-          objectKey: result.objectKey || "",
-          originalFileName: file.name,
-          fileSize: file.size
-        })
-      });
-
-      let quoteResult = {};
-      try { quoteResult = await quoteResponse.json(); } catch {}
-      if (!quoteResponse.ok || !quoteResult.success) {
-        throw new Error(quoteResult.error || "The STL uploaded, but the quote request could not be sent. Please try again.");
-      }
-
-      quoteStatus.textContent = "Quote request sent successfully! We'll review your STL and project details and get back to you.";
-      quoteSubmit.textContent = "Quote Request Sent ✓";
-      quoteForm.reset();
-    } catch (error) {
-      console.error(error);
-      progressBar.style.width = "0%";
-      quoteStatus.textContent = error.message || "Upload failed. Please try again.";
-    } finally {
-      quoteSubmit.disabled = false;
-      quoteFile.disabled = false;
-    }
-  });
-
   const CHECKOUT_ENDPOINT = "https://4er29ebq6h.execute-api.us-east-2.amazonaws.com/checkout";
   let checkoutBusy = false;
   let catalogReady = false;
@@ -686,5 +601,6 @@
 
   loadProducts().then(()=>{if(checkoutReturn === "success") confirmReturnedOrder();});
 </script>
+  <script type="module" src="custom/custom.bundle.js"></script>
 </body>
 </html>

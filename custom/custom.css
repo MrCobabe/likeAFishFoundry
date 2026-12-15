@@ -1,0 +1,82 @@
+.quote-drop-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 24px 16px;
+    border: 1px dashed #8b7752;
+    border-radius: 8px;
+    background: #151815;
+    text-align: center;
+    transition: border-color .2s, background .2s;
+}
+
+.quote-drop-zone:hover,
+.quote-drop-zone.is-dragging {
+    border-color: var(--gold);
+    background: #29271e;
+}
+
+.quote-upload-icon {
+    font-size: 2rem;
+    color: var(--gold);
+}
+
+.quote-drop-zone input[type="file"] {
+    max-width: 100%;
+    font-size: .85rem;
+}
+
+#quote-file-info {
+    font-size: .82rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+
+.quote-preview-panel {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #151815;
+}
+
+.quote-preview-panel img {
+    width: 112px;
+    height: 112px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: #101210;
+    flex-shrink: 0;
+}
+
+.quote-preview-panel p {
+    font-size: .85rem;
+    color: var(--muted);
+    margin: 6px 0 0;
+}
+
+.quote-preview-panel[hidden],
+.quote-preview-panel img[hidden] {
+    display: none;
+}
+
+#quote-quantity {
+    width: 110px;
+    max-width: 100%;
+}
+
+@media (max-width: 480px) {
+    .quote-preview-panel img {
+        width: 84px;
+        height: 84px;
+    }
+
+    .quote-drop-zone {
+        padding: 20px 10px;
+    }
+}
