@@ -193,7 +193,7 @@
       <form class="upload-panel" id="quote-form">
         <div class="eyebrow">Start a project</div>
         <h3>Request a Casting Quote</h3>
-        <p>Bring your design to life in bronze. Upload your STL and tell us about your project to receive a personalized casting quote.</p>
+        <p>Bring your design to life in bronze. Upload your STL files and tell us about your project to receive a personalized casting quote.</p>
         <div class="form-field">
           <label for="quote-name">Name *</label>
           <input id="quote-name" name="name" type="text" autocomplete="name" maxlength="150" required>
@@ -203,25 +203,26 @@
           <input id="quote-email" name="email" type="email" autocomplete="email" maxlength="254" required>
         </div>
         <div class="form-field">
-          <label for="quote-file">STL file *</label>
+          <label for="quote-file">STL components *</label>
           <div id="quote-drop-zone" class="quote-drop-zone">
             <span class="quote-upload-icon" aria-hidden="true">⇧</span>
-            <strong>Choose or drop your STL file</strong>
-            <input id="quote-file" name="stl" type="file" accept=".stl,model/stl" required>
-            <span id="quote-file-info">No file selected</span>
+            <strong>Choose or drop your STL files</strong>
+            <input id="quote-file" name="stl" type="file"
+                   accept=".stl,model/stl" multiple>
+            <span id="quote-file-info">No files selected</span>
           </div>
-          <div id="quote-preview-panel" class="quote-preview-panel" hidden>
-            <img id="quote-preview" alt="Preview of your STL model" hidden>
-            <div>
-              <strong>Model preview</strong>
-              <p id="quote-preview-status">Preparing preview…</p>
-            </div>
-          </div>
-          <small class="file-help">STL files only, up to 500 MB. Files are uploaded securely to private storage.</small>
+          <div id="quote-components" class="quote-components"></div>
+          <small class="file-help">
+            Up to 10 STL files, 500 MiB per file and 2 GiB combined.
+            Files are uploaded securely to private storage.
+          </small>
         </div>
         <div class="form-field">
-          <label for="quote-quantity">Estimated quantity</label>
+          <label for="quote-quantity">Quantity of complete castings</label>
           <input id="quote-quantity" name="quantity" type="number" min="1" max="1000" step="1" value="1" required>
+          <small class="file-help">
+            Each complete casting includes all selected STL components.
+          </small>
         </div>
         <div class="form-field">
           <label for="quote-message">Tell us about your project *</label>

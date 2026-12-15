@@ -80,3 +80,127 @@
         padding: 20px 10px;
     }
 }
+
+/* Multi-component casting requests */
+
+.quote-components {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.quote-components:empty {
+    display: none;
+}
+
+.quote-component {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #151815;
+}
+
+.quote-component-preview {
+    width: 76px;
+    height: 76px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #101210;
+    color: var(--gold);
+    font-size: 1.6rem;
+}
+
+.quote-component-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.quote-component-details {
+    min-width: 0;
+}
+
+.quote-component-name {
+    display: block;
+    color: var(--ink);
+    font-size: .88rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.quote-component-meta,
+.quote-component-preview-status,
+.quote-component-upload-status {
+    display: block;
+    color: var(--muted);
+    font-size: .75rem;
+    margin-top: 3px;
+}
+
+.quote-component-remove {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.quote-component-remove:hover:not(:disabled) {
+    color: var(--gold);
+    border-color: var(--gold);
+}
+
+.quote-component-progress {
+    height: 5px;
+    margin-top: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #30342e;
+}
+
+.quote-component-progress-bar {
+    height: 100%;
+    width: 0;
+    background: var(--copper);
+    transition: width .15s ease;
+}
+
+.quote-component.is-uploaded
+.quote-component-progress-bar {
+    background: var(--green);
+}
+
+.quote-component.is-uploaded
+.quote-component-upload-status {
+    color: var(--green);
+}
+
+.quote-drop-zone[aria-disabled="true"] {
+    opacity: .65;
+    cursor: default;
+}
+
+@media (max-width: 480px) {
+    .quote-component {
+        grid-template-columns: 56px minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: 9px;
+    }
+
+    .quote-component-preview {
+        width: 56px;
+        height: 56px;
+    }
+}

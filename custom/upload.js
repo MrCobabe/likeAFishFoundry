@@ -154,3 +154,170 @@ export async function submitRequest(
 
     return result;
 }
+
+export async function prepareMultiUpload(files) {
+    const result = await post("/custom/multi/upload", {
+        files: files.map(file => ({
+            fileName: file.name,
+            fileSize: file.size
+        }))
+    });
+
+    if (
+        !result.uploadId ||
+        !result.uploadToken ||
+        !Array.isArray(result.files) ||
+        result.files.length !== files.length
+    ) {
+        throw new Error("Invalid multi-file authorization.");
+    }
+
+    const ids = new Set();
+
+    for (let i = 0; i < files.length; i++) {
+        const authorized = result.files[i];
+
+        if (
+            !authorized.fileId ||
+            !authorized.uploadUrl ||
+            ids.has(authorized.fileId) ||
+            authorized.fileName !== files[i].name.trim() ||
+            authorized.fileSize !== files[i].size
+        ) {
+            throw new Error("Invalid component authorization.");
+        }
+
+        ids.add(authorized.fileId);
+    }
+
+    return result;
+}
+
+function uploadCredentials(authorization) {
+    return {
+        uploadId: authorization.uploadId,
+        uploadToken: authorization.uploadToken
+    };
+}
+
+export async function renewMultiUpload(
+    authorization,
+    fileId
+) {
+    const result = await post("/custom/multi/renew", {
+        ...uploadCredentials(authorization),
+        fileId
+    });
+
+    if (
+        result.uploadId !== authorization.uploadId ||
+        result.fileId !== fileId ||
+        !result.uploadUrl
+    ) {
+        throw new Error("Invalid renewed authorization.");
+    }
+
+    return result;
+}
+
+export async function getMultiFileStatus(
+    authorization,
+    fileId
+) {
+    const result = await post("/custom/multi/file-status", {
+        ...uploadCredentials(authorization),
+        fileId
+    });
+
+    if (
+        result.status !== "PENDING" &&
+        result.status !== "UPLOADED"
+    ) {
+        throw new Error("Unable to verify component status.");
+    }
+
+    return result;
+}
+
+export async function uploadMultiThumbnail(
+    authorization,
+    fileId,
+    thumbnail
+) {
+    const result = await post("/custom/multi/thumbnail", {
+        ...uploadCredentials(authorization),
+        fileId,
+        fileSize: thumbnail.size
+    });
+
+    if (
+        result.fileId !== fileId ||
+        !result.uploadUrl
+    ) {
+        throw new Error("Invalid thumbnail authorization.");
+    }
+
+    await uploadFile(
+        result,
+        thumbnail,
+        "image/webp"
+    );
+}
+
+function validateMultiStatus(result, authorization) {
+    if (
+        !["PENDING", "PROCESSING", "COMPLETED"]
+            .includes(result.status)
+    ) {
+        throw new Error("Invalid submission status.");
+    }
+
+    if (
+        result.status !== "PENDING" &&
+        (
+            result.accepted !== true ||
+            result.requestId !== authorization.uploadId
+        )
+    ) {
+        throw new Error("Unable to confirm request identity.");
+    }
+
+    if (
+        result.status === "COMPLETED" &&
+        result.completed !== true
+    ) {
+        throw new Error("Unable to confirm completion.");
+    }
+
+    return result;
+}
+
+export async function submitMultiRequest(
+    authorization,
+    details,
+    files
+) {
+    const result = await post("/custom/multi/submit", {
+        ...uploadCredentials(authorization),
+        name: details.name,
+        email: details.email,
+        quantity: details.quantity,
+        message: details.message,
+        files: files.map(file => ({
+            fileId: file.fileId,
+            hasThumbnail: file.hasThumbnail === true
+        }))
+    });
+
+    return validateMultiStatus(result, authorization);
+}
+
+export async function getMultiSubmissionStatus(
+    authorization
+) {
+    const result = await post("/custom/multi/status", {
+        ...uploadCredentials(authorization)
+    });
+
+    return validateMultiStatus(result, authorization);
+}

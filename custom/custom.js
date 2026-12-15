@@ -1,4 +1,6 @@
-import { UploadSession } from "./upload-session.js";
+import {
+    MultiUploadSession
+} from "./multi-upload-session.js";
 
 const byId = id => document.getElementById(id);
 
@@ -8,155 +10,403 @@ const submitButton = byId("quote-submit");
 const status = byId("quote-status");
 const dropZone = byId("quote-drop-zone");
 const fileInfo = byId("quote-file-info");
-
-const previewPanel = byId("quote-preview-panel");
-const previewImage = byId("quote-preview");
-const previewStatus = byId("quote-preview-status");
+const componentList = byId("quote-components");
 
 const progress = byId("upload-progress");
 const progressBar = byId("upload-progress-bar");
 
+const MAX_FILES = 10;
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
+const MAX_TOTAL_SIZE = 2 * 1024 * 1024 * 1024;
 
 const BUTTON_TEXT = "Request Casting Quote ↗";
 
-let selectedFile = null;
-let thumbnail = null;
-let thumbnailPromise = null;
-let previewUrl = null;
+let components = [];
 let uploadSession = null;
-let selectionVersion = 0;
 let busy = false;
+let previewQueue = Promise.resolve();
 
 function setStatus(message) {
     status.textContent = message;
 }
 
-function setProgress(percent) {
-    progress.classList.remove("hidden");
-    progressBar.style.width = `${percent}%`;
-    progress.setAttribute("aria-valuenow", String(percent));
+function locked() {
+    return busy ||
+        Boolean(uploadSession?.submissionAttempted);
 }
 
 function formatSize(bytes) {
     if (bytes < 1024 * 1024) {
-        return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / 1024).toFixed(1)} KiB`;
     }
 
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes >= 1024 * 1024 * 1024) {
+        return `${(bytes / (1024 ** 3)).toFixed(2)} GiB`;
+    }
+
+    return `${(bytes / (1024 ** 2)).toFixed(1)} MiB`;
+}
+
+function totalSize() {
+    return components.reduce(
+        (sum, component) => sum + component.file.size,
+        0
+    );
 }
 
 function validateFile(file) {
-    if (!file) {
-        return "Please choose an STL file.";
-    }
-
     if (!file.name.toLowerCase().endsWith(".stl")) {
-        return "Please choose a file ending in .stl.";
+        return `${file.name}: Only STL files are accepted.`;
     }
 
-    if (file.name.length > 255 ||
+    if (
+        file.name.length > 255 ||
         file.name !== file.name.trim() ||
-        /[\\/\x00-\x1f\x7f]/.test(file.name)) {
-        return "Please rename your STL using a valid filename.";
+        /[\\/\x00-\x1f\x7f]/.test(file.name)
+    ) {
+        return "Please use valid STL filenames.";
     }
 
-    if (file.size <= 0 || file.size > MAX_FILE_SIZE) {
-        return "STL files must be between 1 byte and 500 MB.";
+    if (
+        file.size <= 0 ||
+        file.size > MAX_FILE_SIZE
+    ) {
+        return `${file.name}: File must be between 1 byte and 500 MiB.`;
     }
 
     return null;
 }
 
-function clearPreview() {
-    if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-        previewUrl = null;
-    }
+function element(tag, className, text) {
+    const node = document.createElement(tag);
 
-    thumbnail = null;
-    thumbnailPromise = null;
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
 
-    previewImage.removeAttribute("src");
-    previewImage.hidden = true;
-    previewPanel.hidden = true;
+    return node;
 }
 
-async function preparePreview(file, version) {
-    previewPanel.hidden = false;
-    previewStatus.textContent = "Generating model preview…";
+function updateSummary() {
+    fileInfo.textContent = components.length
+        ? `${components.length} component(s) · ${formatSize(totalSize())}`
+        : "No files selected";
+}
+
+function updateOverallProgress() {
+    const total = totalSize();
+
+    const uploaded = components.reduce(
+        (sum, component) =>
+            sum + component.file.size *
+                component.percent / 100,
+        0
+    );
+
+    const percent = total
+        ? Math.floor(uploaded / total * 100)
+        : 0;
+
+    progressBar.style.width = `${percent}%`;
+
+    progress.setAttribute(
+        "aria-valuenow",
+        String(percent)
+    );
+}
+
+function updateComponentProgress(component, percent) {
+    component.percent = percent;
+
+    component.bar.style.width = `${percent}%`;
+
+    component.uploadStatus.textContent =
+        percent === 100
+            ? "Uploaded"
+            : percent === 0
+                ? "Waiting to upload"
+                : `Uploading… ${percent}%`;
+
+    component.card.classList.toggle(
+        "is-uploaded",
+        percent === 100
+    );
+
+    updateOverallProgress();
+}
+
+function resetUploadSession() {
+    uploadSession = null;
+
+    for (const component of components) {
+        updateComponentProgress(component, 0);
+    }
+
+    progress.classList.add("hidden");
+    submitButton.textContent = BUTTON_TEXT;
+}
+
+function updateControls() {
+    const disabled = locked();
+
+    for (const field of form.querySelectorAll(
+        "input, textarea, select"
+    )) {
+        field.disabled = disabled;
+    }
+
+    for (const component of components) {
+        component.removeButton.disabled = disabled;
+    }
+
+    submitButton.disabled = busy;
+
+    dropZone.setAttribute(
+        "aria-disabled",
+        String(disabled)
+    );
+}
+
+function removeComponent(component) {
+    if (locked()) return;
+
+    components = components.filter(
+        item => item !== component
+    );
+
+    if (component.previewUrl) {
+        URL.revokeObjectURL(component.previewUrl);
+    }
+
+    component.card.remove();
+
+    resetUploadSession();
+    updateSummary();
+    updateControls();
+    setStatus("");
+}
+
+function createComponent(file) {
+    const component = {
+        file,
+        thumbnail: null,
+        previewUrl: null,
+        previewPromise: null,
+        percent: 0
+    };
+
+    const card = element(
+        "div",
+        "quote-component"
+    );
+
+    const preview = element(
+        "div",
+        "quote-component-preview",
+        "◇"
+    );
+
+    const details = element(
+        "div",
+        "quote-component-details"
+    );
+
+    const name = element(
+        "strong",
+        "quote-component-name",
+        file.name
+    );
+
+    const size = element(
+        "span",
+        "quote-component-meta",
+        formatSize(file.size)
+    );
+
+    const previewStatus = element(
+        "span",
+        "quote-component-preview-status",
+        "Waiting for preview…"
+    );
+
+    const uploadStatus = element(
+        "span",
+        "quote-component-upload-status",
+        "Waiting to upload"
+    );
+
+    const track = element(
+        "div",
+        "quote-component-progress"
+    );
+
+    const bar = element(
+        "div",
+        "quote-component-progress-bar"
+    );
+
+    track.append(bar);
+
+    const removeButton = element(
+        "button",
+        "quote-component-remove",
+        "×"
+    );
+
+    removeButton.type = "button";
+
+    removeButton.setAttribute(
+        "aria-label",
+        `Remove ${file.name}`
+    );
+
+    removeButton.addEventListener(
+        "click",
+        () => removeComponent(component)
+    );
+
+    details.append(
+        name,
+        size,
+        previewStatus,
+        track,
+        uploadStatus
+    );
+
+    card.append(
+        preview,
+        details,
+        removeButton
+    );
+
+    Object.assign(component, {
+        card,
+        preview,
+        previewStatus,
+        uploadStatus,
+        bar,
+        removeButton
+    });
+
+    componentList.append(card);
+
+    return component;
+}
+
+async function preparePreview(component) {
+    if (!components.includes(component)) return;
+
+    component.previewStatus.textContent =
+        "Generating preview…";
 
     try {
         const { generateThumbnail } =
             await import("./thumbnail.bundle.js");
 
-        if (version !== selectionVersion) return;
+        if (!components.includes(component)) return;
 
-        const result = await generateThumbnail(file);
+        const thumbnail = await generateThumbnail(
+            component.file
+        );
 
-        if (version !== selectionVersion) return;
+        if (!components.includes(component)) return;
 
-        thumbnail = result;
-        previewUrl = URL.createObjectURL(result);
+        component.thumbnail = thumbnail;
 
-        previewImage.src = previewUrl;
-        previewImage.hidden = false;
+        component.previewUrl =
+            URL.createObjectURL(thumbnail);
 
-        previewStatus.textContent =
-            "Preview ready. Original STL quality preserved.";
+        const image = document.createElement("img");
+
+        image.src = component.previewUrl;
+        image.alt = `Preview of ${component.file.name}`;
+
+        component.preview.replaceChildren(image);
+
+        component.previewStatus.textContent =
+            "Preview ready";
 
     } catch {
-        if (version !== selectionVersion) return;
+        if (!components.includes(component)) return;
 
-        thumbnail = null;
-
-        previewStatus.textContent =
-            "Preview unavailable. Your STL can still be submitted.";
+        component.previewStatus.textContent =
+            "Preview unavailable — STL accepted";
     }
 }
 
-function selectFile(file) {
-    if (busy || uploadSession?.submissionAttempted) return;
+function addFiles(files) {
+    if (locked()) return;
 
-    selectionVersion++;
-    clearPreview();
+    const incoming = Array.from(files);
 
-    selectedFile = null;
-    uploadSession = null;
+    if (!incoming.length) return;
 
-    progress.classList.add("hidden");
-    progressBar.style.width = "0%";
-
-    submitButton.textContent = BUTTON_TEXT;
-    setStatus("");
-
-    const error = validateFile(file);
-
-    if (error) {
-        fileInput.value = "";
-        fileInfo.textContent = "No file selected";
-        setStatus(error);
+    if (
+        components.length + incoming.length >
+        MAX_FILES
+    ) {
+        setStatus(
+            `You may select up to ${MAX_FILES} STL files.`
+        );
         return;
     }
 
-    selectedFile = file;
-    uploadSession = new UploadSession(file);
+    for (const file of incoming) {
+        const error = validateFile(file);
 
-    fileInfo.textContent =
-        `${file.name} · ${formatSize(file.size)}`;
+        if (error) {
+            setStatus(error);
+            return;
+        }
+    }
 
-    thumbnailPromise =
-        preparePreview(file, selectionVersion);
+    const incomingSize = incoming.reduce(
+        (sum, file) => sum + file.size,
+        0
+    );
+
+    if (
+        totalSize() + incomingSize >
+        MAX_TOTAL_SIZE
+    ) {
+        setStatus(
+            "Combined file size cannot exceed 2 GiB."
+        );
+        return;
+    }
+
+    resetUploadSession();
+
+    for (const file of incoming) {
+        const component = createComponent(file);
+
+        components.push(component);
+
+        // Generate one preview at a time.
+        component.previewPromise =
+            previewQueue.then(
+                () => preparePreview(component)
+            );
+
+        previewQueue =
+            component.previewPromise.catch(() => {});
+    }
+
+    updateSummary();
+    updateControls();
+    setStatus("");
 }
 
 fileInput.addEventListener("change", () => {
-    selectFile(fileInput.files[0]);
+    addFiles(fileInput.files);
+
+    // Allow another batch to be selected.
+    fileInput.value = "";
 });
 
 dropZone.addEventListener("dragover", event => {
     event.preventDefault();
 
-    if (busy || uploadSession?.submissionAttempted) return;
+    if (locked()) return;
 
     dropZone.classList.add("is-dragging");
 });
@@ -167,22 +417,12 @@ dropZone.addEventListener("dragleave", () => {
 
 dropZone.addEventListener("drop", event => {
     event.preventDefault();
+
     dropZone.classList.remove("is-dragging");
 
-    if (busy || uploadSession?.submissionAttempted) return;
+    if (locked()) return;
 
-    const files = event.dataTransfer.files;
-
-    if (files.length !== 1) {
-        setStatus("Please select one STL file at a time.");
-        return;
-    }
-
-    const transfer = new DataTransfer();
-    transfer.items.add(files[0]);
-    fileInput.files = transfer.files;
-
-    selectFile(files[0]);
+    addFiles(event.dataTransfer.files);
 });
 
 function readDetails() {
@@ -193,7 +433,11 @@ function readDetails() {
         message: byId("quote-message").value.trim()
     };
 
-    if (!details.name || !details.email || !details.message) {
+    if (
+        !details.name ||
+        !details.email ||
+        !details.message
+    ) {
         throw new Error(
             "Please complete all required fields."
         );
@@ -205,29 +449,32 @@ function readDetails() {
         details.quantity > 1000
     ) {
         throw new Error(
-            "Please enter a whole-number quantity from 1 to 1,000."
+            "Please enter a quantity from 1 to 1,000."
         );
     }
 
     return details;
 }
 
-function updateControls() {
-    const locked = busy ||
-        Boolean(uploadSession?.submissionAttempted);
-
-    for (const field of form.querySelectorAll(
-        "input, textarea, select"
-    )) {
-        field.disabled = locked;
+function clearCompletedRequest() {
+    for (const component of components) {
+        if (component.previewUrl) {
+            URL.revokeObjectURL(component.previewUrl);
+        }
     }
 
-    submitButton.disabled = busy;
+    components = [];
+    uploadSession = null;
 
-    dropZone.setAttribute(
-        "aria-disabled",
-        String(locked)
-    );
+    componentList.replaceChildren();
+
+    form.reset();
+    updateSummary();
+
+    progress.classList.add("hidden");
+    progressBar.style.width = "0%";
+
+    submitButton.textContent = BUTTON_TEXT;
 }
 
 form.addEventListener("submit", async event => {
@@ -235,68 +482,98 @@ form.addEventListener("submit", async event => {
 
     if (busy) return;
 
-    const fileError = validateFile(selectedFile);
-
-    if (fileError) {
-        setStatus(fileError);
+    if (!components.length) {
+        setStatus("Please select at least one STL file.");
         return;
     }
 
     let details;
 
     try {
-        details = uploadSession.submissionDetails ||
+        details = uploadSession?.submissionDetails ||
             readDetails();
+
     } catch (error) {
         setStatus(error.message);
         return;
     }
 
+    if (!uploadSession) {
+        uploadSession = new MultiUploadSession(
+            components.map(component => component.file)
+        );
+    }
+
     busy = true;
+
     updateControls();
 
     submitButton.textContent = "Submitting…";
 
+    progress.classList.remove("hidden");
+
     try {
-        if (thumbnailPromise) {
-            setStatus("Preparing model preview…");
-            await thumbnailPromise;
+        if (!uploadSession.submissionAttempted) {
+            setStatus("Preparing available previews…");
+
+            await Promise.allSettled(
+                components.map(
+                    component => component.previewPromise
+                )
+            );
         }
 
         const result = await uploadSession.submit(
             details,
-            thumbnail,
+            components.map(
+                component => component.thumbnail
+            ),
             setStatus,
-            percent => {
-                setProgress(percent);
-
-                if (percent < 100) {
-                    setStatus(`Uploading STL… ${percent}%`);
-                }
+            (index, percent) => {
+                updateComponentProgress(
+                    components[index],
+                    percent
+                );
             }
         );
 
-        selectionVersion++;
-        clearPreview();
+        if (result.status === "COMPLETED") {
+            clearCompletedRequest();
 
-        selectedFile = null;
-        uploadSession = null;
+            setStatus(
+                "Your casting request has been received! " +
+                "We'll review your models and contact you by email. " +
+                `Request reference: ${result.requestId}`
+            );
 
-        form.reset();
+        } else if (result.status === "PROCESSING") {
+            setStatus(
+                "Your request has been accepted and is still processing. " +
+                `Reference: ${result.requestId}. ` +
+                "You do not need to upload your files again."
+            );
 
-        fileInfo.textContent = "No file selected";
-        progress.classList.add("hidden");
+            submitButton.textContent =
+                "Check Request Status ↗";
 
-        setStatus(
-            "Your casting request has been received! " +
-            "We'll review your model and contact you by email. " +
-            `Request reference: ${result.requestId}`
-        );
-
-        submitButton.textContent = BUTTON_TEXT;
+        } else {
+            throw new Error(
+                "Unable to confirm request status."
+            );
+        }
 
     } catch (error) {
-        if (uploadSession?.submissionAttempted) {
+        if (uploadSession?.accepted) {
+            setStatus(
+                "Your request has been accepted. " +
+                "Processing confirmation is temporarily unavailable. " +
+                "Please check its status again."
+            );
+
+            submitButton.textContent =
+                "Check Request Status ↗";
+
+        } else if (uploadSession?.submissionAttempted) {
             setStatus(
                 "We couldn't confirm your request yet. " +
                 "Please retry without refreshing this page. " +
@@ -304,15 +581,17 @@ form.addEventListener("submit", async event => {
                 (error.message || "")
             );
 
-            submitButton.textContent = "Retry Submission ↗";
+            submitButton.textContent =
+                "Retry Submission ↗";
 
         } else {
             setStatus(
-                error.message ||
-                "Upload interrupted. Please try again."
+                (error.message || "Upload interrupted.") +
+                " Retry to continue with your remaining files."
             );
 
-            submitButton.textContent = "Retry Upload ↗";
+            submitButton.textContent =
+                "Retry Upload ↗";
         }
 
     } finally {
@@ -320,3 +599,19 @@ form.addEventListener("submit", async event => {
         updateControls();
     }
 });
+
+window.addEventListener("beforeunload", event => {
+    if (
+        busy ||
+        (
+            uploadSession?.submissionAttempted &&
+            !uploadSession.accepted
+        )
+    ) {
+        event.preventDefault();
+        event.returnValue = "";
+    }
+});
+
+updateSummary();
+updateControls();
