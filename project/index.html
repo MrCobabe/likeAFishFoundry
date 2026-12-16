@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111311">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://like-a-fish-foundry-stl-uploads.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-stl-uploads.s3.amazonaws.com https://s3.us-east-2.amazonaws.com https://s3.amazonaws.com; connect-src https://ndl1agabhl.execute-api.us-east-2.amazonaws.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Your Custom Casting | Like a Fish Foundry</title>
+  <link rel="stylesheet" href="./project.css">
+  <link rel="icon" href="data:,">
+  <script src="./project.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="/" aria-label="Like a Fish Foundry home">
+        <span class="brand-mark" aria-hidden="true">⚒</span>
+        <span><span class="brand-name">Like a Fish Foundry</span><span class="brand-tag">Bronze • Cast • Crafted</span></span>
+      </a>
+      <a class="back-link" href="/">← Back to shop</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="loading" class="message-panel" role="status">
+      <h1>Opening your project…</h1>
+      <p>Retrieving your private casting quote.</p>
+    </section>
+    <section id="unavailable" class="message-panel" hidden>
+      <h1 id="error-title" tabindex="-1">Project unavailable</h1>
+      <p id="error-message"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="retry" hidden>Try again</button>
+        <a class="btn outline" href="/#contact">Contact the foundry</a>
+      </div>
+    </section>
+    <article id="project" hidden>
+      <div class="project-header">
+        <div>
+          <div class="eyebrow">Private custom casting</div>
+          <h1>Your bronze casting</h1>
+          <p class="reference">Project reference: <span id="reference"></span></p>
+        </div>
+        <span id="quote-status" class="status-pill"></span>
+      </div>
+      <div class="project-layout">
+        <div class="main-column">
+          <section class="panel">
+            <div class="section-head">
+              <h2>Model components</h2>
+              <span id="file-count" class="muted"></span>
+            </div>
+            <div id="components" class="component-grid"></div>
+            <div class="preview-footer">
+              <p class="muted">Digital model previews — actual casting finish may vary.</p>
+              <button type="button" class="text-button" id="refresh-previews" hidden>Refresh previews</button>
+            </div>
+            <p id="preview-status" class="muted" role="status"></p>
+          </section>
+          <section class="panel">
+            <h2>Casting specifications</h2>
+            <dl class="spec-grid">
+              <div><dt>Material</dt><dd>Bronze</dd></div>
+              <div><dt>Quantity</dt><dd id="quantity"></dd></div>
+              <div><dt>Width</dt><dd id="width"></dd></div>
+              <div><dt>Height</dt><dd id="height"></dd></div>
+              <div><dt>Depth</dt><dd id="depth"></dd></div>
+              <div><dt>Estimated turnaround</dt><dd id="turnaround"></dd></div>
+            </dl>
+            <p class="muted">Each complete casting includes all quoted components.</p>
+          </section>
+          <section id="notes-section" class="panel" hidden>
+            <h2>Notes from the foundry</h2>
+            <p id="notes" class="notes"></p>
+          </section>
+        </div>
+        <aside class="panel summary">
+          <h2>Your quote</h2>
+          <dl class="price-list">
+            <div><dt>Price per casting</dt><dd id="unit-price"></dd></div>
+            <div><dt>Quantity</dt><dd id="price-quantity"></dd></div>
+            <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+            <div><dt>Shipping</dt><dd id="shipping"></dd></div>
+            <div><dt>Tax</dt><dd id="tax"></dd></div>
+            <div class="total"><dt>Total</dt><dd id="total"></dd></div>
+          </dl>
+          <button class="btn full" id="payment" type="button" disabled>Accept Quote &amp; Pay</button>
+          <p id="payment-note" class="muted"></p>
+          <a class="text-button" href="/#contact">Questions about your quote?</a>
+        </aside>
+      </div>
+    </article>
+    <noscript><p class="message-panel">JavaScript is required to open your private casting quote.</p></noscript>
+  </main>
+  <footer class="wrap footer">Like a Fish Foundry · Custom bronze casting</footer>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-header"><strong id="viewer-title"></strong><button type="button" id="viewer-close" aria-label="Close preview">×</button></div>
+    <img id="viewer-image" alt="">
+    <p id="viewer-error" class="muted" hidden>Preview unavailable. Close this window and refresh previews.</p>
+    <p class="muted viewer-note">Digital model preview — actual casting finish may vary.</p>
+  </dialog>
+</body>
+</html>
