@@ -843,3 +843,15 @@ button.danger:hover:not(:disabled) {
 .quote-totals div { display:flex; justify-content:space-between; gap:12px; padding:8px 0; }
 .quote-totals div:last-child { border-top:1px solid var(--border); font-size:1.2em; }
 .quote-actions { display:flex; flex-wrap:wrap; gap:10px; }
+
+/* Published custom quotes and email delivery */
+.quote-readonly { margin-top:14px; }
+.quote-specs { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:14px; }
+.quote-specs > div { min-width:0; display:flex; flex-direction:column; gap:4px; }
+.quote-specs span,.quote-delivery-summary span { color:var(--muted); font-size:.85rem; }
+.quote-specs strong,.quote-delivery-summary strong { overflow-wrap:anywhere; }
+.quote-notes { white-space:pre-wrap; overflow-wrap:anywhere; }
+.quote-delivery-summary { padding:14px; margin:16px 0; background:var(--background); border:1px solid var(--border); border-radius:8px; }
+.quote-delivery-summary > div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:5px 0; }
+.quote-delivery-summary strong { text-align:right; }
+.quote-delivery-summary p { color:var(--muted); font-size:.88rem; margin:10px 0 0; }
