@@ -104,8 +104,7 @@ function renderFile(file) {
         button.className = "component-image";
         button.setAttribute("aria-label", "Enlarge preview of " + name);
         const img = document.createElement("img");
-        img.alt = progress ? name : "Bronze preview of " + name;
-    text("viewer-note", progress ? "Photograph from the foundry." : "Digital model preview — actual casting finish may vary.");
+        img.alt = "Bronze preview of " + name;
         img.referrerPolicy = "no-referrer";
         const zoom = document.createElement("span");
         zoom.textContent = "Enlarge ↗";
