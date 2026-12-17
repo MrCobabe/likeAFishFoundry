@@ -71,3 +71,28 @@ dialog::backdrop{background:#000d;backdrop-filter:blur(5px)}
 .viewer-note{text-align:center;margin-bottom:0}
 @media(max-width:760px){.project-layout{grid-template-columns:1fr}.summary{position:static}.project-header{align-items:flex-start;flex-direction:column;gap:12px;padding-top:30px}.panel{padding:18px}.nav{gap:12px}.back-link{white-space:nowrap;font-size:.8rem}.brand-tag{letter-spacing:.08em}.brand-mark{width:40px;height:40px}}
 @media(max-width:400px){.wrap{width:calc(100% - 24px)}.brand-name{font-size:1.05rem}.brand-tag{font-size:.62rem}.component-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.component figcaption{font-size:.75rem}}
+
+/* Published production timeline and photographs */
+.progress-current{background:var(--panel2);padding:14px 16px;border:1px solid var(--line);border-radius:7px}
+.progress-current h3{font-family:Georgia,serif;font-size:1.45rem;color:var(--gold);margin:5px 0 0}
+.progress-current p{margin:8px 0 0}
+.production-timeline{list-style:none;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.production-timeline li{font-size:.82rem;color:var(--muted);padding:7px 8px 7px 27px;position:relative;border:1px solid var(--line);border-radius:5px}
+.production-timeline li::before{content:"";position:absolute;width:9px;height:9px;border:1px solid currentColor;border-radius:50%;left:9px;top:13px}
+.production-timeline li.done{color:var(--green)}
+.production-timeline li.done::before{background:var(--green)}
+.production-timeline li.current{color:var(--gold);border-color:#7d6243;background:#29241d;font-weight:700}
+.production-timeline li.current::before{background:var(--gold)}
+.production-notes{margin:14px 0 8px}
+#production-updated{margin:6px 0 0}
+#production-gallery h3{margin:20px 0 12px;font-size:1.2rem}
+.progress-photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.progress-photo-image{aspect-ratio:4/3}
+.progress-photo figcaption{white-space:pre-wrap}
+#production-history{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+#production-history summary{cursor:pointer;color:var(--gold);font-size:.9rem}
+.history-entry{padding:12px 0;border-bottom:1px solid var(--line)}
+.history-entry small{display:block}
+.history-entry p{margin-top:6px}
+#production-photo-status:empty{display:none}
+@media(max-width:400px){.production-timeline{grid-template-columns:repeat(2,minmax(0,1fr));}.progress-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}

@@ -8,6 +8,10 @@ const token = () => location.hash.slice(1);
 let generation = 0;
 let activeRequest;
 let thumbnailExpiry = 0;
+let progressExpiry = 0;
+const productionStages = [
+    ["PLANNING","Planning"],["MODELS_PRINTED","Models printed"],["PREPARING_MOLDS","Preparing molds"],["CASTING","Bronze casting"],["FINISHING","Finishing and polishing"],["READY_TO_SHIP","Ready to ship"],["SHIPPED","Shipped"]
+];
 
 function showState(id) {
     for (const state of ["loading", "unavailable", "project"]) {
@@ -24,6 +28,12 @@ function clearProject() {
     byId("components").replaceChildren();
     for (const id of ["reference","quote-status","file-count","quantity","width","height","depth","turnaround","notes","unit-price","price-quantity","subtotal","shipping","tax","total","payment-note","preview-status"]) text(id, "");
     thumbnailExpiry = 0;
+    progressExpiry = 0;
+    byId("production-section").hidden = true;
+    byId("production-gallery").hidden = true;
+    byId("production-history").hidden = true;
+    for (const id of ["production-timeline","production-photos","production-history-list"]) byId(id).replaceChildren();
+    for (const id of ["production-stage","production-date","production-notes","production-updated","production-photo-status"]) text(id,"");
 }
 
 function unavailable(temporary = false) {
@@ -60,17 +70,18 @@ function validQuote(q) {
         q.subtotalCents + q.shippingCents + q.taxCents === q.totalCents;
 }
 
-function openViewer(url, name) {
-    if (Date.now() >= thumbnailExpiry) {
-        text("preview-status", "Preview link expired. Select Refresh previews to load it again.");
-        byId("refresh-previews").focus();
+function openViewer(url, name, progress = false) {
+    if (Date.now() >= (progress ? progressExpiry : thumbnailExpiry)) {
+        text(progress ? "production-photo-status" : "preview-status", "Image link expired. Refresh to load it again.");
+        byId(progress ? "refresh-progress" : "refresh-previews").focus();
         return;
     }
     text("viewer-title", name);
     const img = byId("viewer-image");
     img.hidden = false;
     byId("viewer-error").hidden = true;
-    img.alt = "Bronze preview of " + name;
+    img.alt = progress ? name : "Bronze preview of " + name;
+    text("viewer-note", progress ? "Photograph from the foundry." : "Digital model preview — actual casting finish may vary.");
     img.src = url;
     byId("viewer").showModal();
 }
@@ -93,7 +104,8 @@ function renderFile(file) {
         button.className = "component-image";
         button.setAttribute("aria-label", "Enlarge preview of " + name);
         const img = document.createElement("img");
-        img.alt = "Bronze preview of " + name;
+        img.alt = progress ? name : "Bronze preview of " + name;
+    text("viewer-note", progress ? "Photograph from the foundry." : "Digital model preview — actual casting finish may vary.");
         img.referrerPolicy = "no-referrer";
         const zoom = document.createElement("span");
         zoom.textContent = "Enlarge ↗";
@@ -113,6 +125,81 @@ function renderFile(file) {
     caption.textContent = name;
     figure.append(caption);
     return figure;
+}
+
+function safeProgressPhotoUrl(value, requestId, photoId) {
+    const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+    if (typeof value !== "string" || !uuid.test(requestId) || !uuid.test(photoId)) return null;
+    try {
+        const u = new URL(value);
+        const bucket = "like-a-fish-foundry-stl-uploads";
+        const key = `/development/progress/${requestId}/${photoId}.jpg`;
+        if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
+        if ([bucket+".s3.us-east-2.amazonaws.com",bucket+".s3.amazonaws.com"].includes(u.hostname) && u.pathname===key) return u.href;
+        if (["s3.us-east-2.amazonaws.com","s3.amazonaws.com"].includes(u.hostname) && u.pathname==="/"+bucket+key) return u.href;
+        return null;
+    } catch { return null; }
+}
+
+function renderProgress(data) {
+    const p=data.projectProgress;
+    const index=productionStages.findIndex(([key])=>key===p?.stage);
+    if(index<0) return;
+    const node=(tag,value,cls)=>{const el=document.createElement(tag);if(value!=null)el.textContent=value;if(cls)el.className=cls;return el;};
+    text("production-stage",productionStages[index][1]);
+    byId("production-date").hidden=true;
+    if(typeof p.estimatedCompletion==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(p.estimatedCompletion)){
+        const value=new Date(p.estimatedCompletion+"T00:00:00Z");
+        if(Number.isFinite(value.getTime())){
+            text("production-date","Estimated completion: "+value.toLocaleDateString("en-US",{dateStyle:"long",timeZone:"UTC"}));
+            byId("production-date").hidden=false;
+        }
+    }
+    for(let i=0;i<productionStages.length;i++){
+        const item=node("li",productionStages[i][1],i===index?"current":i<index?"done":"");
+        if(i===index)item.setAttribute("aria-current","step");
+        byId("production-timeline").append(item);
+    }
+    byId("production-notes").hidden=!p.notes;
+    text("production-notes",typeof p.notes==="string"?p.notes:"");
+    if(typeof p.updatedAt==="string"&&Number.isFinite(Date.parse(p.updatedAt)))text("production-updated","Updated "+new Date(p.updatedAt).toLocaleDateString(undefined,{dateStyle:"medium"}));
+    const photos=Array.isArray(p.photos)?p.photos.slice(0,30):[];
+    progressExpiry=Date.now()+Math.max(0,(Number(p.photoExpiresIn)||300)-15)*1000;
+    if(photos.length){
+        byId("production-gallery").hidden=false;
+        for(let i=0;i<photos.length;i++){
+            const photo=photos[i],name=photo?.caption||"Progress photo "+(i+1);
+            const url=safeProgressPhotoUrl(photo?.url,data.requestId,photo?.photoId);
+            const figure=node("figure",null,"component progress-photo");
+            if(url){
+                const b=node("button",null,"component-image progress-photo-image");
+                b.type="button";b.setAttribute("aria-label","Enlarge "+name);
+                const img=node("img");img.alt=name;img.referrerPolicy="no-referrer";img.loading="lazy";
+                img.addEventListener("error",()=>{
+                    b.replaceWith(placeholder("Photo could not load"));
+                    text("production-photo-status","Refresh updates if a photo fails to load.");
+                },{once:true});
+                b.addEventListener("click",()=>openViewer(url,name,true));
+                b.append(img,node("span","Enlarge ↗","zoom-label"));figure.append(b);img.src=url;
+            }else figure.append(placeholder("Photo not available"));
+            if(photo?.caption)figure.append(node("figcaption",photo.caption));
+            byId("production-photos").append(figure);
+        }
+    }
+    const history=Array.isArray(p.history)?p.history.slice(-20):[];
+    const latest=history.at(-1);
+    if(latest?.stage===p.stage&&latest?.notes===p.notes)history.pop();
+    for(const entry of history.reverse()){
+        const label=productionStages.find(([k])=>k===entry.stage)?.[1];
+        if(!label)continue;
+        const block=node("div",null,"history-entry");
+        block.append(node("strong",label));
+        if(Number.isFinite(Date.parse(entry.createdAt)))block.append(node("small",new Date(entry.createdAt).toLocaleDateString(undefined,{dateStyle:"medium"}),"muted"));
+        if(entry.notes)block.append(node("p",entry.notes,"notes"));
+        byId("production-history-list").append(block);
+        byId("production-history").hidden=false;
+    }
+    byId("production-section").hidden=false;
 }
 
 function render(data) {
@@ -146,6 +233,7 @@ function render(data) {
     byId("components").append(...data.files.map(renderFile));
     if (!count) byId("components").append(placeholder("No components available"));
     byId("refresh-previews").hidden = !data.files.some(f => safeThumbnailUrl(f.thumbnailUrl));
+    renderProgress(data);
     // Checkout intentionally unavailable until payment integration is deployed.
     byId("payment").disabled = true;
     text("payment", q.status === "PAID" ? "Paid" : "Accept Quote & Pay");
@@ -195,6 +283,7 @@ async function loadProject() {
 
 byId("retry").addEventListener("click", loadProject);
 byId("refresh-previews").addEventListener("click", loadProject);
+byId("refresh-progress").addEventListener("click", loadProject);
 byId("viewer-close").addEventListener("click", closeViewer);
 byId("viewer").addEventListener("click", event => {
     if (event.target === byId("viewer")) closeViewer();

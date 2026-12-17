@@ -855,3 +855,22 @@ button.danger:hover:not(:disabled) {
 .quote-delivery-summary > div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:5px 0; }
 .quote-delivery-summary strong { text-align:right; }
 .quote-delivery-summary p { color:var(--muted); font-size:.88rem; margin:10px 0 0; }
+
+/* Production progress */
+.progress-fields { border:0; padding:0; margin:0; min-width:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+.progress-fields label,.progress-photo-card label { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.progress-fields label:last-child { grid-column:1/-1; }
+.progress-fields input,.progress-fields select,.progress-fields textarea,.progress-photo-card input { box-sizing:border-box; width:100%; min-width:0; background:var(--background); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font:inherit; }
+.progress-gallery-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:18px 0 8px; }
+.progress-gallery-heading h4 { margin:0; }
+.progress-gallery-heading small { margin:0; }
+.progress-photo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px; margin:12px 0 18px; }
+.progress-photo-card { border:1px solid var(--border); border-radius:10px; padding:10px; min-width:0; }
+.progress-image { display:grid; place-items:center; width:100%; aspect-ratio:4/3; padding:0; margin-bottom:10px; overflow:hidden; border-radius:6px; background:var(--background); color:var(--muted); }
+.progress-image img { width:100%; height:100%; object-fit:contain; }
+.progress-photo-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.progress-photo-actions button { padding:7px 9px; font-size:.8rem; }
+.progress-admin-history { margin-top:20px; }
+.progress-admin-history > div { padding:10px 0; border-top:1px solid var(--border); }
+.progress-admin-history small { margin:0 0 0 12px; }
+.progress-admin-history p { margin:4px 0 0; white-space:pre-wrap; }

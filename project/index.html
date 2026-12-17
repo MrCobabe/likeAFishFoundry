@@ -8,9 +8,9 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://like-a-fish-foundry-stl-uploads.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-stl-uploads.s3.amazonaws.com https://s3.us-east-2.amazonaws.com https://s3.amazonaws.com; connect-src https://ndl1agabhl.execute-api.us-east-2.amazonaws.com; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Your Custom Casting | Like a Fish Foundry</title>
-  <link rel="stylesheet" href="./project.css">
+  <link rel="stylesheet" href="./project.css?v=progress-1">
   <link rel="icon" href="data:,">
-  <script src="./project.js" defer></script>
+  <script src="./project.js?v=progress-1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -46,6 +46,30 @@
       </div>
       <div class="project-layout">
         <div class="main-column">
+          <section id="production-section" class="panel" hidden>
+            <div class="section-head">
+              <h2>From the foundry</h2>
+              <button type="button" class="text-button" id="refresh-progress">Refresh updates</button>
+            </div>
+            <div class="progress-current">
+              <span class="eyebrow">Current production stage</span>
+              <h3 id="production-stage"></h3>
+              <p id="production-date" class="muted" hidden></p>
+            </div>
+            <ol id="production-timeline" class="production-timeline" aria-label="Production stages"></ol>
+            <p id="production-notes" class="notes production-notes" hidden></p>
+            <p id="production-updated" class="muted"></p>
+            <section id="production-gallery" hidden>
+              <h3>Progress photos</h3>
+              <div id="production-photos" class="progress-photo-grid"></div>
+              <p id="production-photo-status" class="muted" role="status"></p>
+            </section>
+            <details id="production-history" hidden>
+              <summary>Earlier updates</summary>
+              <div id="production-history-list"></div>
+            </details>
+          </section>
+
           <section class="panel">
             <div class="section-head">
               <h2>Model components</h2>
@@ -97,8 +121,8 @@
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div class="viewer-header"><strong id="viewer-title"></strong><button type="button" id="viewer-close" aria-label="Close preview">×</button></div>
     <img id="viewer-image" alt="">
-    <p id="viewer-error" class="muted" hidden>Preview unavailable. Close this window and refresh previews.</p>
-    <p class="muted viewer-note">Digital model preview — actual casting finish may vary.</p>
+    <p id="viewer-error" class="muted" hidden>Preview unavailable. Close this window and refresh the page.</p>
+    <p id="viewer-note" class="muted viewer-note">Digital model preview — actual casting finish may vary.</p>
   </dialog>
 </body>
 </html>
