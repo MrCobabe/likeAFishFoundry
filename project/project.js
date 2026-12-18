@@ -292,18 +292,23 @@ function render(data) {
     byId("refresh-previews").hidden = !data.files.some(f => safeThumbnailUrl(f.thumbnailUrl));
     renderProgress(data);
     const paid = q.status === "PAID";
+    const held = data.paymentReleased !== true && data.paymentState !== "PAID";
+    if (!paid) text("quote-status", held ? "In progress" : "Ready for purchase");
     const pending = data.paymentState === "CHECKOUT_PENDING";
-    const eligible = !adminPreview && !paid && data.paymentEnabled === true &&
+    const eligible = !adminPreview && !paid && data.paymentEnabled === true && !held &&
         typeof q.revision === "string" &&
         /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(q.revision);
     const confirming = pending && checkoutReturn === "success";
     if (eligible) payableQuote = { revision: q.revision, token: token() };
     byId("payment").disabled = !payableQuote;
-    byId("refresh-payment").hidden = adminPreview || paid || !(pending || checkoutReturn);
-    text("payment", paid ? "Paid" : confirming ? "Check checkout status" :
-        pending && !adminPreview ? "Continue checkout" : "Accept Quote & Pay");
+    byId("refresh-payment").hidden = adminPreview || paid || !(held || pending || checkoutReturn);
+    text("payment", paid ? "Paid" : held ? "In progress" : confirming ? "Check checkout status" :
+        pending && !adminPreview ? "Continue checkout" : "Buy Now");
+    if(held && !adminPreview) text("refresh-payment","Refresh project status");
+    else text("refresh-payment","Refresh payment status");
     text("payment-note", paid ? "Your payment has been recorded." :
-        adminPreview ? "Payment is disabled in admin preview." :
+        held ? "Payment is disabled until the foundry confirms the bronze pour is complete and your casting is ready for purchase." :
+        adminPreview ? "Ready for purchase · Payment is disabled in admin preview." :
         confirming ? "Waiting for payment confirmation. Refresh payment status to check again." :
         eligible ? (checkoutReturn === "cancelled" ? "Checkout was closed. You can continue when ready." :
             "You will continue to Stripe’s secure checkout.") :

@@ -1,3 +1,4 @@
+import { renderPaymentRelease } from './custom-payment-release.js';
 import { openCustomerPreview, closeCustomerPreview } from './customer-preview.js';
 import { renderProgressEditor } from './custom-progress.js';
 import { renderQuoteEditor } from './custom-quote.js';
@@ -40,6 +41,10 @@ async function detail(id){closeCustomerPreview();const v=++version; const d=el('
   button.onclick=()=>openCustomerPreview(id,()=>api('/'+encodeURIComponent(id)),()=>active(v));
   actions.append(button,node('small',button.disabled?'Private project access is not active.':'View saved customer-visible content without replacing the link.'));
   d.append(actions);
+  d.append(renderPaymentRelease(r,
+   payload => api('/'+encodeURIComponent(id)+'/payment-release',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),
+   () => detail(id), () => active(v),
+   () => !!d.querySelector('.custom-progress[data-dirty="true"]')));
  } d.append(renderProgressEditor(r,
  payload => api('/'+encodeURIComponent(id)+'/progress/photo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),
  payload => api('/'+encodeURIComponent(id)+'/progress',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),
