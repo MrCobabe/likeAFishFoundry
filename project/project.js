@@ -186,14 +186,15 @@ function renderProgress(data) {
         }
     }
     const history=Array.isArray(p.history)?p.history.slice(-20):[];
-    const latest=history.at(-1);
-    if(latest?.stage===p.stage&&latest?.notes===p.notes)history.pop();
+
+
     for(const entry of history.reverse()){
         const label=productionStages.find(([k])=>k===entry.stage)?.[1];
         if(!label)continue;
         const block=node("div",null,"history-entry");
         block.append(node("strong",label));
         if(Number.isFinite(Date.parse(entry.createdAt)))block.append(node("small",new Date(entry.createdAt).toLocaleDateString(undefined,{dateStyle:"medium"}),"muted"));
+        if(entry.summary)block.append(node("p",entry.summary,"notes"));
         if(entry.notes)block.append(node("p",entry.notes,"notes"));
         byId("production-history-list").append(block);
         byId("production-history").hidden=false;

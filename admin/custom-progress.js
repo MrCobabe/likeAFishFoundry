@@ -68,7 +68,7 @@ export function renderProgressEditor(request,upload,publish,reload,active,previe
     if(current?.history?.length){
         history.append(make('h4','Published history'));
         for(const h of [...current.history].reverse()){
-            const row=make('div');row.append(make('strong',stages.find(([k])=>k===h.stage)?.[1]||h.stage),make('small',dateLabel(h.createdAt)));if(h.notes)row.append(make('p',h.notes));history.append(row);
+            const row=make('div');row.append(make('strong',stages.find(([k])=>k===h.stage)?.[1]||h.stage),make('small',dateLabel(h.createdAt)));if(h.summary)row.append(make('p',h.summary));if(h.notes)row.append(make('p',h.notes));history.append(row);
         }
     }
     function controls(){
