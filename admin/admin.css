@@ -874,3 +874,28 @@ button.danger:hover:not(:disabled) {
 .progress-admin-history > div { padding:10px 0; border-top:1px solid var(--border); }
 .progress-admin-history small { margin:0 0 0 12px; }
 .progress-admin-history p { margin:4px 0 0; white-space:pre-wrap; }
+
+.customer-page-preview {
+    width: min(1440px, 96vw);
+    height: 94vh;
+    max-width: 96vw;
+    max-height: 94vh;
+    padding: 0;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.customer-page-preview[open] { display:flex; flex-direction:column; }
+.customer-page-preview::backdrop { background:#000c; }
+.customer-page-preview-header {
+    padding: 12px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    border-bottom:1px solid var(--border);
+}
+.customer-page-preview iframe { display:block; width:100%; flex:1; min-height:0; border:0; background:#111311; }
+.customer-page-preview-action { margin: 12px 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }

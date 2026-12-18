@@ -5,6 +5,32 @@ const byId = id => document.getElementById(id);
 const text = (id, value) => { byId(id).textContent = value; };
 const tokenPattern = /^[a-f0-9]{64}$/;
 const token = () => location.hash.slice(1);
+const adminPreview = new URLSearchParams(location.search).get("admin-preview") === "1" &&
+    window.parent !== window;
+
+// Never read a token or make a public project request in this mode.
+function requestAdminPreview(current, signal) {
+    return new Promise((resolve, reject) => {
+        function cleanup() {
+            window.removeEventListener("message", receive);
+            signal.removeEventListener("abort", abort);
+        }
+        function abort() { cleanup(); reject(new Error("Preview interrupted")); }
+        function receive(event) {
+            if (event.origin !== location.origin || event.source !== window.parent ||
+                event.data?.type !== "foundry-preview-response" ||
+                event.data.generation !== current) return;
+            cleanup();
+            if (event.data.temporary) reject(new Error("Preview request failed"));
+            else resolve(event.data.data);
+        }
+        if (signal.aborted) { abort(); return; }
+        window.addEventListener("message", receive);
+        signal.addEventListener("abort", abort, {once:true});
+        window.parent.postMessage({type:"foundry-preview-request",generation:current},location.origin);
+    });
+}
+
 let generation = 0;
 let activeRequest;
 let thumbnailExpiry = 0;
@@ -247,8 +273,8 @@ async function loadProject() {
     const current = ++generation;
     activeRequest?.abort();
     clearProject();
-    const value = token();
-    if (!tokenPattern.test(value)) {
+    const value = adminPreview ? '' : token();
+    if (!adminPreview && !tokenPattern.test(value)) {
         unavailable();
         return;
     }
@@ -257,6 +283,14 @@ async function loadProject() {
     activeRequest = controller;
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
+        if (adminPreview) {
+            const data = await requestAdminPreview(current, controller.signal);
+            if (current === generation) {
+                if (data) render(data);
+                else unavailable();
+            }
+            return;
+        }
         const response = await fetch(ENDPOINT, {
             method: "POST",
             headers: {"Content-Type": "application/json"},
@@ -296,6 +330,11 @@ byId("viewer-image").addEventListener("error", () => {
     byId("viewer-image").hidden = true;
     byId("viewer-error").hidden = false;
 });
+if(adminPreview) {
+    document.addEventListener("click", event => {
+        if(event.target.closest?.("a")) event.preventDefault();
+    });
+}
 window.addEventListener("hashchange", loadProject);
 window.addEventListener("pageshow", event => {
     if (event.persisted) loadProject();
