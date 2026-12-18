@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#111311">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://like-a-fish-foundry-stl-uploads.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-stl-uploads.s3.amazonaws.com https://s3.us-east-2.amazonaws.com https://s3.amazonaws.com; connect-src https://ndl1agabhl.execute-api.us-east-2.amazonaws.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://like-a-fish-foundry-stl-uploads.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-stl-uploads.s3.amazonaws.com https://s3.us-east-2.amazonaws.com https://s3.amazonaws.com; connect-src https://ndl1agabhl.execute-api.us-east-2.amazonaws.com https://4er29ebq6h.execute-api.us-east-2.amazonaws.com; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Your Custom Casting | Like a Fish Foundry</title>
   <link rel="stylesheet" href="./project.css?v=progress-1">
   <link rel="icon" href="data:,">
-  <script src="./project.js?v=customer-preview-1" defer></script>
+  <script src="./project.js?v=custom-payment-1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -110,7 +110,8 @@
             <div class="total"><dt>Total</dt><dd id="total"></dd></div>
           </dl>
           <button class="btn full" id="payment" type="button" disabled>Accept Quote &amp; Pay</button>
-          <p id="payment-note" class="muted"></p>
+          <p id="payment-note" class="muted" role="status"></p>
+          <button class="text-button" id="refresh-payment" type="button" hidden>Refresh payment status</button>
           <a class="text-button" href="/#contact">Questions about your quote?</a>
         </aside>
       </div>

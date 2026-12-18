@@ -1,6 +1,8 @@
 "use strict";
 
 const ENDPOINT = "https://ndl1agabhl.execute-api.us-east-2.amazonaws.com/project/view";
+const CHECKOUT_ENDPOINT = "https://4er29ebq6h.execute-api.us-east-2.amazonaws.com/checkout/custom";
+const RETURN_KEY = "foundry.customCheckout.returnToken.v1";
 const byId = id => document.getElementById(id);
 const text = (id, value) => { byId(id).textContent = value; };
 const tokenPattern = /^[a-f0-9]{64}$/;
@@ -32,6 +34,27 @@ function requestAdminPreview(current, signal) {
 }
 
 let generation = 0;
+let payableQuote = null;
+let checkoutRequest;
+let checkoutReturn = "";
+let missingReturnToken = false;
+
+// A Stripe redirect returns to this origin without the private link.
+// Restore the token from this tab only; a redirect is never proof of payment.
+if (!adminPreview) {
+    const outcome = new URLSearchParams(location.search).get("checkout");
+    if (outcome === "success" || outcome === "cancelled") {
+        checkoutReturn = outcome;
+        let restored = token();
+        try {
+            if (!tokenPattern.test(restored)) restored = sessionStorage.getItem(RETURN_KEY) || "";
+            sessionStorage.removeItem(RETURN_KEY);
+        } catch {}
+        missingReturnToken = !tokenPattern.test(restored);
+        history.replaceState(null, "", location.pathname + (missingReturnToken ? "" : "#" + restored));
+    }
+}
+
 let activeRequest;
 let thumbnailExpiry = 0;
 let progressExpiry = 0;
@@ -50,6 +73,11 @@ function closeViewer() {
 }
 
 function clearProject() {
+    checkoutRequest?.abort();
+    checkoutRequest = null;
+    payableQuote = null;
+    byId("payment").disabled = true;
+    byId("refresh-payment").hidden = true;
     closeViewer();
     byId("components").replaceChildren();
     for (const id of ["reference","quote-status","file-count","quantity","width","height","depth","turnaround","notes","unit-price","price-quantity","subtotal","shipping","tax","total","payment-note","preview-status"]) text(id, "");
@@ -68,6 +96,9 @@ function unavailable(temporary = false) {
     text("error-message", temporary
         ? "The foundry could not retrieve your quote right now. Please try again."
         : "This private link is invalid, has been replaced, or the quote is not available yet. Please contact the foundry if you need a new link.");
+    if (!temporary && missingReturnToken && !tokenPattern.test(token())) {
+        text("error-message", "Return to the private project link in your quote email to check your payment status. Do not pay again until you have checked it.");
+    }
     byId("retry").hidden = !temporary;
     showState("unavailable");
     byId("error-title").focus();
@@ -260,13 +291,86 @@ function render(data) {
     if (!count) byId("components").append(placeholder("No components available"));
     byId("refresh-previews").hidden = !data.files.some(f => safeThumbnailUrl(f.thumbnailUrl));
     renderProgress(data);
-    // Checkout intentionally unavailable until payment integration is deployed.
-    byId("payment").disabled = true;
-    text("payment", q.status === "PAID" ? "Paid" : "Accept Quote & Pay");
-    text("payment-note", q.status === "PAID"
-        ? "Your payment has been recorded."
-        : "Online payment is not available yet. Please contact the foundry with any questions.");
+    const paid = q.status === "PAID";
+    const pending = data.paymentState === "CHECKOUT_PENDING";
+    const eligible = !adminPreview && !paid && data.paymentEnabled === true &&
+        typeof q.revision === "string" &&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(q.revision);
+    const confirming = pending && checkoutReturn === "success";
+    if (eligible) payableQuote = { revision: q.revision, token: token() };
+    byId("payment").disabled = !payableQuote;
+    byId("refresh-payment").hidden = adminPreview || paid || !(pending || checkoutReturn);
+    text("payment", paid ? "Paid" : confirming ? "Check checkout status" :
+        pending && !adminPreview ? "Continue checkout" : "Accept Quote & Pay");
+    text("payment-note", paid ? "Your payment has been recorded." :
+        adminPreview ? "Payment is disabled in admin preview." :
+        confirming ? "Waiting for payment confirmation. Refresh payment status to check again." :
+        eligible ? (checkoutReturn === "cancelled" ? "Checkout was closed. You can continue when ready." :
+            "You will continue to Stripe’s secure checkout.") :
+        "Online payment is not available right now. Please contact the foundry with any questions.");
+    if (paid) checkoutReturn = "";
     showState("project");
+}
+
+async function startCheckout() {
+    if (adminPreview || !payableQuote || checkoutRequest ||
+        payableQuote.token !== token() || !tokenPattern.test(token())) return;
+    const current = generation;
+    const {revision, token: accessToken} = payableQuote;
+    const controller = new AbortController();
+    checkoutRequest = controller;
+    const stillCurrent = () => generation === current && checkoutRequest === controller && token() === accessToken;
+    const timeout = setTimeout(() => controller.abort(), 35000);
+    byId("payment").disabled = true;
+    byId("refresh-payment").hidden = false;
+    text("payment", "Opening checkout…");
+    text("payment-note", "Preparing secure payment.");
+    let leaving = false;
+    try {
+        // No token is included in the Stripe session or its return URLs.
+        sessionStorage.setItem(RETURN_KEY, accessToken);
+        sessionStorage.removeItem(RETURN_KEY);
+        const response = await fetch(CHECKOUT_ENDPOINT, {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({token:accessToken, quoteRevision:revision}),
+            cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer",
+            signal:controller.signal
+        });
+        if (!stillCurrent()) return;
+        if ([400,403,404,410].includes(response.status)) { unavailable(); return; }
+        if (response.status === 409) {
+            text("payment-note", "The quote or payment status changed. Refresh payment status before continuing.");
+            payableQuote = null;
+            text("payment","Refresh required");
+            return;
+        }
+        if (!response.ok) throw new Error("Checkout unavailable");
+        const result = await response.json();
+        if (!stillCurrent()) return;
+        if (result.status === "PAID") {
+            await loadProject();
+        } else if (result.status === "PROCESSING") {
+            text("payment-note", "Payment is not confirmed yet. Refresh payment status, or safely retry checkout.");
+        } else if (result.status === "CHECKOUT" && typeof result.checkoutUrl === "string") {
+            const url = new URL(result.checkoutUrl);
+            if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com" ||
+                url.port || url.username || url.password) throw new Error("Invalid checkout destination");
+            sessionStorage.setItem(RETURN_KEY, accessToken);
+            location.assign(url.href);
+            leaving = true;
+        } else throw new Error("Invalid checkout response");
+    } catch {
+        if (stillCurrent()) text("payment-note", "Checkout could not be opened. Refresh payment status or try again.");
+    } finally {
+        clearTimeout(timeout);
+        if (stillCurrent() && !leaving) {
+            checkoutRequest = null;
+            try { sessionStorage.removeItem(RETURN_KEY); } catch {}
+            byId("payment").disabled = !payableQuote;
+            if (payableQuote) text("payment","Retry checkout");
+        }
+    }
 }
 
 async function loadProject() {
@@ -315,6 +419,8 @@ async function loadProject() {
     }
 }
 
+byId("payment").addEventListener("click", startCheckout);
+byId("refresh-payment").addEventListener("click", loadProject);
 byId("retry").addEventListener("click", loadProject);
 byId("refresh-previews").addEventListener("click", loadProject);
 byId("refresh-progress").addEventListener("click", loadProject);
@@ -335,7 +441,11 @@ if(adminPreview) {
         if(event.target.closest?.("a")) event.preventDefault();
     });
 }
-window.addEventListener("hashchange", loadProject);
+window.addEventListener("hashchange", () => {
+    checkoutReturn = "";
+    missingReturnToken = false;
+    loadProject();
+});
 window.addEventListener("pageshow", event => {
     if (event.persisted) loadProject();
 });
