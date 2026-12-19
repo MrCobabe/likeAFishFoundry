@@ -74,7 +74,7 @@
 <div class="products-heading"><div><span class="eyebrow">CUSTOM WORK</span><h2>Custom castings</h2></div><div class="heading-actions"><button id="custom-refresh" class="secondary">Refresh</button><button id="custom-close" class="secondary">Back to dashboard</button></div></div>
 <p id="custom-message" role="status"></p>
 <div id="custom-list-view"><div class="order-summary"><div>New requests<strong id="custom-new">—</strong></div><div>Awaiting payment<strong id="custom-awaiting">—</strong></div><div>In production<strong id="custom-production">—</strong></div><div>Completed<strong id="custom-completed">—</strong></div></div>
-<div class="catalog-tools"><input id="custom-search" type="search" placeholder="Search customer, file or reference…" aria-label="Search requests"><select id="custom-filter" aria-label="Request status"><option value="all">All requests</option><option value="NEW">New requests</option></select></div><div id="custom-list"></div></div><div id="custom-detail" hidden></div></section>
+<div class="catalog-tools"><input id="custom-search" type="search" placeholder="Search customer, file or reference…" aria-label="Search requests"><select id="custom-filter" aria-label="Request status"><option value="all">Active requests</option><option value="NEW">New requests</option><option value="PAID">Paid</option><option value="CANCELLED">Cancelled</option><option value="archived">Archived projects</option></select></div><div id="custom-list"></div></div><div id="custom-detail" hidden></div></section>
         <section id="products-panel" class="panel" hidden>
             <div class="products-heading">
                 <div>
@@ -393,7 +393,7 @@
     <img id="photo-full" alt="Full-size product photograph">
 </dialog>
 <dialog id="custom-preview"><h3 id="custom-preview-title"></h3><button id="custom-preview-close" class="secondary">Close preview</button><img id="custom-preview-image" alt="Bronze model preview" referrerpolicy="no-referrer"></dialog>
-<script type="module" src="admin.bundle.js?v=payment-release-1"></script>
+<script type="module" src="admin.bundle.js?v=request-management-1"></script>
 
 </body>
 </html>
