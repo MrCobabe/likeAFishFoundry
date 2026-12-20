@@ -336,7 +336,7 @@ function openEditor(product = null) {
         product?.title ?? "";
 
     element("editor-description").value =
-        product?.description ?? "";
+        product ? (product.description ?? "") : "This miniature was 3D printed, then cast in silicon bronze using the lost wax method. It has retained its detail, and the weight adds a whole different feel to playing. Made of sturdy silicon bronze, it is built to last beyond the lifetime of your in-game character. I can make different custom miniatures as well; feel free to reach out.\n\nFile from dmstash.com";
 
     element("editor-category").value =
         product?.category ?? "miniatures";
@@ -346,8 +346,8 @@ function openEditor(product = null) {
         : product?.price;
 
     element("editor-price").value = price ?? "";
-    element("weight-lbs").value = product?.weightOz == null ? "" : Math.floor(product.weightOz/16);
-    element("weight-oz").value = product?.weightOz == null ? "" : product.weightOz%16;
+    element("weight-lbs").value = !product ? 0 : product.weightOz == null ? "" : Math.floor(product.weightOz/16);
+    element("weight-oz").value = !product ? 4 : product.weightOz == null ? "" : product.weightOz%16;
     element("shipping-override").value = product?.shippingOverrideCents == null ? "" : (product.shippingOverrideCents/100).toFixed(2);
 
     const productAvailability = product
