@@ -66,3 +66,10 @@
 #custom-panel [hidden]{display:none!important}
 @media(max-width:540px){.custom-quote-dimensions{grid-template-columns:1fr}}
 #custom-panel .custom-quote-card{grid-column:1/-1}
+
+#custom-quote-actions {display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+#custom-quote-meta p {margin:.45rem 0;overflow-wrap:anywhere}
+#custom-private-link {display:grid;gap:10px;max-width:700px;overflow-wrap:anywhere}
+#custom-private-link:empty {display:none}
+#custom-private-link input {width:100%;box-sizing:border-box;min-width:0;background:#121619;border:1px solid #ffffff24;color:inherit;padding:10px;border-radius:6px;font:inherit}
+#custom-private-link a {color:#d9a66a}

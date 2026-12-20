@@ -32,33 +32,99 @@ async function request(path="",method="GET",body){
  if(!result)throw Error("Invalid API response.");
  return result;
 }
+export function quoteActions(r){
+ const q=r?.quote,e=r?.quoteEmail;
+ if(r?.status!=="NEW"||r.archivedAt||!r.revision||!q)return [];
+ const actions=[];
+ if(q.status==="DRAFT"&&!e&&!q.sentAt)actions.push("SEND");
+ if(q.status==="OFFERED"&&e?.status==="FAILED"&&e.quoteRevision===q.revision&&!q.sentAt)actions.push("RETRY");
+ if(e?.status==="SENDING")actions.push("CHECK");
+ if(q.status==="OFFERED"&&["SENT","FAILED"].includes(e?.status))actions.push("REVISE");
+ if(q.status==="OFFERED"&&e?.status==="SENT")actions.push("GENERATE");
+ if(r.projectAccessStatus==="ACTIVE"&&e?.status!=="SENDING")actions.push("REVOKE");
+ return actions;
+}
+export function validatePrivateLink(value){
+ if(typeof value!=="string"||!/^https:\/\/likeafishfoundry\.com\/project\/#[a-f0-9]{64}$/.test(value))throw Error("Unexpected private link.");
+ return value;
+}
 export function setupProductionCustomRead(){
  const el=id=>document.getElementById(id),panel=el("custom-panel");
  const node=(tag,text,css)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(css)n.className=css;return n;};
  const button=(text,action)=>{const b=node("button",text,"secondary");b.type="button";b.onclick=action;return b;};
- let requests=[],selected=null,generation=0,busy=false,quoteDirty=false;
+ let requests=[],selected=null,generation=0,busy=false,quoteDirty=false,revising=false,stale=false;
  const quoteFields=["price","quantity","shipping","width","height","depth","turnaround","notes"];
  const qe=k=>el("custom-quote-"+k);
  const form=el("custom-quote-form");
- const canEdit=r=>r?.status==="NEW"&&!r.archivedAt&&(!r.quote||r.quote.status==="DRAFT");
- function resetQuote(){quoteDirty=false;form.hidden=true;el("custom-quote-status").textContent="";el("custom-quote-total").textContent="";for(const k of quoteFields)qe(k).value="";}
- function renderQuote(r){resetQuote();el("custom-quote-status").textContent=r.quote?"Quote: "+r.quote.status:"No quote created.";
- if(!canEdit(r))return;const q=r.quote??{};form.hidden=false;
+ const canEdit=r=>!stale&&r?.status==="NEW"&&!r.archivedAt&&(!r.quote||r.quote.status==="DRAFT"||(revising&&quoteActions(r).includes("REVISE")));
+ function resetQuote(){quoteDirty=false;revising=false;el("custom-quote-actions").replaceChildren();el("custom-quote-meta").replaceChildren();el("custom-private-link").replaceChildren();form.hidden=true;el("custom-quote-status").textContent="";el("custom-quote-total").textContent="";for(const k of quoteFields)qe(k).value="";}
+ function renderQuote(r,editOffered=false){
+ resetQuote();revising=editOffered;
+ const q=r.quote??{},e=r.quoteEmail,d=r.quoteDecision;
+ el("custom-quote-status").textContent=r.quote?"Quote: "+q.status:"No quote created.";
+ const meta=el("custom-quote-meta"),actions=el("custom-quote-actions");
+ if(r.quote){
+  if(Number.isSafeInteger(q.totalCents))meta.append(node("p","Saved quote total: "+new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(q.totalCents/100)));
+  const decision=d?.quoteRevision===q.revision?d:null;
+  meta.append(node("p","Customer approval: "+(decision?.status??(q.status==="DRAFT"?"Not requested":"Awaiting decision"))));
+  if(decision?.reason)meta.append(node("p","Customer reason: "+decision.reason));
+  meta.append(node("p","Quote email: "+(e?.status??"Not sent")+(e?.sentAt?" · "+date(e.sentAt):"")));
+  meta.append(node("p","Private link: "+(r.projectAccessStatus??"NONE")));
+  if(e?.status==="SENT")meta.append(node("p","Accepted by the email service; this does not guarantee inbox delivery.","custom-quote-note"));
+  if(e?.status==="UNCERTAIN")meta.append(node("p","Delivery could not be confirmed. Do not resend automatically; review before proceeding.","custom-quote-note"));
+  if(e?.status==="SENDING")meta.append(node("p","Delivery is processing. Check status; do not resend.","custom-quote-note"));
+ }
+ if(!stale&&!revising){
+  const labels={SEND:"Send quote email",RETRY:"Retry failed email",CHECK:"Check delivery status",REVISE:"Revise quote",GENERATE:r.projectAccessStatus==="ACTIVE"?"Replace private link":"Generate private link",REVOKE:"Revoke private link"};
+  for(const action of quoteActions(r))actions.append(button(labels[action],()=>act(action)));
+ }
+ if(!canEdit(r))return;form.hidden=false;
  for(const [k,v] of Object.entries({price:Number.isSafeInteger(q.unitPriceCents)?(q.unitPriceCents/100).toFixed(2):"",quantity:q.quantity??r.quantity??1,shipping:Number.isSafeInteger(q.shippingCents)?(q.shippingCents/100).toFixed(2):"0.00",width:q.dimensions?.width??"",height:q.dimensions?.height??"",depth:q.dimensions?.depth??"",turnaround:q.turnaround??"",notes:q.notes??""}))qe(k).value=v;
- previewTotal();}
- function payload(){return draftPayload(Object.fromEntries(quoteFields.map(k=>[k,qe(k).value])),selected?.revision);}
+ if(revising){quoteDirty=true;meta.append(node("p","Saving a revised quote invalidates the previous approval. You must send the revised quote for a new decision.","custom-quote-note"));actions.append(button("Cancel revision",()=>{if(!busy&&discard())renderQuote(r);}));}
+ previewTotal();
+ }
+ function payload(){return {...draftPayload(Object.fromEntries(quoteFields.map(k=>[k,qe(k).value])),selected?.revision),...(revising?{replaceOffered:true}:{})};}
+ function showLink(link){
+  const container=el("custom-private-link");container.replaceChildren();
+  const a=node("a","Open new private project link");a.href=validatePrivateLink(link);a.target="_blank";a.rel="noopener noreferrer";a.referrerPolicy="no-referrer";
+  const input=node("input");input.type="text";input.readOnly=true;input.value=link;input.setAttribute("aria-label","New private project link");
+  container.append(node("p","New private link (copy now; it is not shown again after refresh). The old link no longer works. This action does not send an email."),input,a);
+ }
+ async function act(action){
+  if(busy||stale||!quoteActions(selected).includes(action))return;
+  if(!discard())return;
+  if(action==="REVISE"){renderQuote(selected,true);return;}
+  const id=selected.requestId,revision=selected.revision;
+  const confirmation={SEND:"Send this saved quote to "+selected.customer?.email+"? No payment will be collected.",RETRY:"Retry the definitively failed quote email to "+selected.customer?.email+"?",GENERATE:"Generate a new private link? Any previous link will stop working. This does not send an email.",REVOKE:"Revoke access to the customer's private project link?"};
+  if(confirmation[action]&&!confirm(confirmation[action]))return;
+  const v=++generation;lock(true);el("custom-private-link").replaceChildren();msg("Updating quote…");
+  const access=["GENERATE","REVOKE"].includes(action);
+  try{
+   const result=await request("/"+encodeURIComponent(id)+(access?"/project-access":"/quote/delivery"),access?"PUT":"POST",{action,expectedRevision:revision});
+   if(!active(v))return;
+   if(result.requestId!==id||typeof result.revision!=="string"||!result.revision)throw Error("Unexpected update response.");
+   const link=action==="GENERATE"?validatePrivateLink(result.projectUrl):null;
+   const current=await request("/"+encodeURIComponent(id));
+   if(!active(v))return;
+   if(current.requestId!==id)throw Error("Unexpected request.");
+   renderDetail(current);
+   if(link&&current.revision===result.revision&&current.projectAccessStatus==="ACTIVE")showLink(link);
+   msg(action==="GENERATE"?(current.revision===result.revision&&current.projectAccessStatus==="ACTIVE"?"New link generated.":"Project changed again. Review its current status."):action==="REVOKE"?"Project access updated.":"Delivery status: "+(current.quoteEmail?.status??"Not sent"));
+  }catch(e){if(active(v)){stale=true;renderQuote(selected);msg("Update could not be confirmed. Refresh and review status before taking further action.");}}
+  finally{if(active(v))lock(false);}
+ }
  function previewTotal(){try{const p=payload();el("custom-quote-total").textContent=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format((p.unitPriceCents*p.quantity+p.shippingCents)/100);}catch{el("custom-quote-total").textContent="—";}}
  function discard(){return !quoteDirty||confirm("Discard unsaved quote changes?");}
  form.oninput=()=>{quoteDirty=true;previewTotal();};
- form.onsubmit=async e=>{e.preventDefault();if(busy||!canEdit(selected))return;let p;try{p=payload();}catch(e){msg(e.message);return;}
+ form.onsubmit=async e=>{e.preventDefault();if(busy||!canEdit(selected))return;if(revising&&!confirm("Save a revised quote and invalidate the previous approval?"))return;let p;try{p=payload();}catch(e){msg(e.message);return;}
  const id=selected.requestId,v=++generation;lock(true);msg("Saving draft quote…");
- try{const r=await request("/"+encodeURIComponent(id)+"/quote","PUT",p);if(!active(v))return;if(r.requestId!==id||r.quote?.status!=="DRAFT"||!r.revision)throw Error("Unexpected quote response.");selected={...selected,quote:r.quote,revision:r.revision};renderQuote(selected);msg("Draft saved. No email has been sent.");}
- catch(e){if(active(v))msg(e.message+" Refresh before retrying if the save could not be confirmed.");}finally{if(active(v))lock(false);}
+ try{const r=await request("/"+encodeURIComponent(id)+"/quote","PUT",p);if(!active(v))return;if(r.requestId!==id||r.quote?.status!=="DRAFT"||!r.revision)throw Error("Unexpected quote response.");selected={...selected,quote:r.quote,revision:r.revision,quoteDecision:null,quoteEmail:null};renderQuote(selected);msg("Draft saved. No email has been sent.");}
+ catch(e){if(active(v)){stale=true;renderQuote(selected);msg(e.message+" Refresh before retrying if the save could not be confirmed.");}}finally{if(active(v))lock(false);}
  };
  const active=v=>generation===v&&!panel.hidden&&!el("dashboard").hidden;
  const msg=t=>el("custom-message").textContent=t;
- function lock(value){busy=value;el("custom-quote-fields").disabled=value;for(const id of ["custom-refresh","custom-close","custom-back","custom-search"])el(id).disabled=value;for(const b of panel.querySelectorAll("#custom-body button,#custom-files button"))b.disabled=value;}
- function clearDetail(){resetQuote();selected=null;el("custom-detail").hidden=true;for(const id of ["custom-reference","custom-status","custom-files","custom-customer","custom-quantity","custom-instructions","custom-notification"])el(id).replaceChildren();}
+ function lock(value){busy=value;el("custom-quote-fields").disabled=value;for(const id of ["custom-refresh","custom-close","custom-back","custom-search"])el(id).disabled=value;for(const b of panel.querySelectorAll("#custom-body button,#custom-files button,#custom-quote-actions button"))b.disabled=value;}
+ function clearDetail(){stale=false;resetQuote();selected=null;el("custom-detail").hidden=true;for(const id of ["custom-reference","custom-status","custom-files","custom-customer","custom-quantity","custom-instructions","custom-notification"])el(id).replaceChildren();}
  function clear(){generation++;panel.hidden=true;requests=[];clearDetail();el("custom-content").hidden=true;el("custom-body").replaceChildren();el("custom-search").value="";el("custom-count").textContent=0;el("custom-new").textContent=0;msg("");lock(false);}
  onSessionExpired(clear);el("logout-button").addEventListener("click",clear);
  function renderList(){
@@ -100,9 +166,9 @@ export function setupProductionCustomRead(){
   catch(e){if(active(v))msg(e.message);}finally{if(active(v))lock(false);}
  }
  async function openRequest(id){
-  if(busy)return;const v=++generation;lock(true);msg("Loading request…");
+  if(busy)return;const v=++generation;lock(true);el("custom-private-link").replaceChildren();msg("Loading request…");
   try{const r=await request("/"+encodeURIComponent(id));if(!active(v))return;if(r.requestId!==id)throw Error("Unexpected request.");renderDetail(r);msg("");}
-  catch(e){if(active(v))msg(e.message);}finally{if(active(v))lock(false);}
+  catch(e){if(active(v)){if(selected){stale=true;renderQuote(selected);}msg(e.message);}}finally{if(active(v))lock(false);}
  }
  el("custom-open").onclick=()=>{clear();panel.hidden=false;el("dashboard-cards").hidden=true;el("products-panel").hidden=true;return load();};
  el("custom-close").onclick=()=>{if(!busy&&discard()){clear();el("dashboard-cards").hidden=false;}};
