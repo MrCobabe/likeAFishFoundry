@@ -12,6 +12,7 @@
     <title>Administration | Like a Fish Foundry</title>
 
     <link rel="stylesheet" href="admin.css?v=quote-approval-1">
+    <link rel="stylesheet" href="production-financial.css?v=1">
 </head>
 <body>
 
@@ -69,9 +70,56 @@
 <button type="button" class="panel dashboard-tile" id="manage-products-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9"/></svg><strong>Products</strong><small>Manage catalog and inventory</small></button>
 <button type="button" class="panel dashboard-tile" id="orders-open" disabled aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l2 14H3z M8 8V5a4 4 0 0 1 8 0v3"/></svg><strong>Orders</strong><small>Temporarily unavailable</small></button>
 <button type="button" class="panel dashboard-tile" id="custom-open" disabled aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 7-4 4-7-7z M12 10L3 19l2 2 9-9"/></svg><strong>Custom castings</strong><small>Temporarily unavailable</small></button>
-<button type="button" class="panel dashboard-tile" id="financial-open" disabled aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18 M7 16v-4 M12 16V8 M17 16V4"/></svg><strong>Financials</strong><small>Temporarily unavailable</small></button>
+<button type="button" class="panel dashboard-tile" id="financial-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18 M7 16v-4 M12 16V8 M17 16V4"/></svg><strong>Financials</strong><small>Revenue and external sales</small></button>
 <button type="button" class="panel dashboard-tile" id="settings-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6"/></svg><strong>Store settings</strong><small>Shipping and preferences</small></button>
 </div>
+
+        <section id="financial-panel" class="panel" hidden>
+  <div class="products-heading">
+    <h2>Financial overview</h2>
+    <div class="heading-actions">
+      <button type="button" id="financial-refresh" class="secondary">Refresh</button>
+      <button type="button" id="financial-close" class="secondary">Back to dashboard</button>
+    </div>
+  </div>
+  <div class="financial-toolbar"><label for="financial-year">Calendar year</label> <select id="financial-year"></select></div>
+  <p id="financial-message" role="status"></p>
+  <div id="financial-content" hidden>
+    <div class="financial-summary">
+      <div>Annual revenue<strong id="financial-total">—</strong></div>
+      <div><span id="financial-limit-label">Remaining until threshold</span><strong id="financial-remaining">—</strong></div>
+      <div>Recorded sales<strong id="financial-count">—</strong></div>
+      <div>Recorded sales tax<strong id="financial-tax">—</strong></div>
+    </div>
+    <div class="financial-progress-track" role="progressbar" aria-label="Annual revenue threshold" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0" id="financial-progress"><div id="financial-progress-fill"></div></div>
+    <div class="financial-progress-label"><span id="financial-percent">0%</span><span id="financial-threshold">$5,000</span></div>
+    <h3>Monthly revenue</h3>
+    <div id="financial-chart"></div><p id="financial-month-detail" role="status"></p>
+    <h3>Revenue by channel</h3><div id="financial-channels" class="financial-summary"></div>
+    <p id="financial-warning-text" class="financial-note"></p>
+    <div class="products-heading financial-external-heading">
+      <h3>External sales</h3>
+      <div class="heading-actions"><button type="button" id="financial-clear-pending" class="secondary" hidden>Clear pending submission</button><button type="button" id="financial-new-sale">+ Record sale</button></div>
+    </div>
+    <form id="financial-sale-form" class="financial-entry" hidden>
+      <h3 id="financial-form-title">Record external sale</h3>
+      <fieldset id="financial-sale-fields">
+        <div class="editor-fields">
+          <div><label for="financial-sale-date">Date</label><input id="financial-sale-date" type="date" min="2026-01-01" required></div>
+          <div><label for="financial-sale-channel">Sales channel</label><select id="financial-sale-channel"><option value="ebay">eBay</option><option value="inPerson">In person</option><option value="other">Other</option></select></div>
+          <div><label for="financial-sale-product">Product revenue ($)</label><input id="financial-sale-product" type="number" min="0" max="1000000" step="0.01" required></div>
+          <div><label for="financial-sale-shipping">Shipping revenue ($)</label><input id="financial-sale-shipping" type="number" min="0" max="1000000" step="0.01" value="0.00" required></div>
+          <div><label for="financial-sale-tax">Sales tax collected ($)</label><input id="financial-sale-tax" type="number" min="0" max="1000000" step="0.01" value="0.00" required></div>
+          <div><label for="financial-sale-reference">Reference (optional)</label><input id="financial-sale-reference" maxlength="200"></div>
+        </div>
+        <label for="financial-sale-description">Description (optional)</label><textarea id="financial-sale-description" maxlength="1000" rows="2"></textarea>
+        <div class="heading-actions"><button type="submit">Save sale</button><button type="button" id="financial-cancel-sale" class="secondary">Cancel</button></div>
+      </fieldset>
+      <p id="financial-form-message" role="status"></p>
+    </form>
+    <div class="table-container"><table class="products-table"><thead><tr><th>Date</th><th>Channel</th><th>Description</th><th>Revenue</th><th>Status</th><th>Actions</th></tr></thead><tbody id="financial-sales-body"></tbody></table></div>
+  </div>
+</section>
 
         <section id="products-panel" class="panel" hidden>
             <div class="products-heading">
@@ -325,7 +373,7 @@
     <img id="photo-full" alt="Full-size product photograph">
 </dialog>
 
-<script type="module" src="production-admin.bundle.js?v=production-inventory-1"></script>
+<script type="module" src="production-admin.bundle.js?v=production-financial-1"></script>
 
 </body>
 </html>

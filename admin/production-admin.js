@@ -1,3 +1,4 @@
+import { setupProductionFinancials } from "./production-financial.js";
 
 import {
     initializeAuth,
@@ -836,4 +837,5 @@ element("settings-form").addEventListener("input",previewShipping);
 element("settings-form").onsubmit=async e=>{e.preventDefault();if(settingsBusy||settingsOriginal===null)return;const s=shippingData();if(!validShipping(s)){element("settings-message").textContent="Use valid, unique weight brackets and nonnegative charges.";return;}const v=settingsVersion;settingsLock(true);try{const result=await settingsRequest("PUT",{...s,revision:settingsRevision});if(v!==settingsVersion)return;settingsRevision=result.revision??null;settingsOriginal=JSON.stringify(s);element("settings-message").textContent="Shipping settings saved.";}catch(e){if(v===settingsVersion)element("settings-message").textContent=e.message;}finally{settingsLock(false);}};
 // Order management — separate from catalog editing.
 
+setupProductionFinancials();
 start();
