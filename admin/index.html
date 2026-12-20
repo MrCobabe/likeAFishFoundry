@@ -1,4 +1,4 @@
-
+﻿
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="admin.css?v=quote-approval-1">
     <link rel="stylesheet" href="production-financial.css?v=1">
     <link rel="stylesheet" href="production-orders.css?v=1">
-    <link rel="stylesheet" href="production-custom-read.css?v=1">
+    <link rel="stylesheet" href="production-custom-read.css?v=2">
 </head>
 <body>
 
@@ -88,10 +88,10 @@
   <p id="financial-message" role="status"></p>
   <div id="financial-content" hidden>
     <div class="financial-summary">
-      <div>Annual revenue<strong id="financial-total">—</strong></div>
-      <div><span id="financial-limit-label">Remaining until threshold</span><strong id="financial-remaining">—</strong></div>
-      <div>Recorded sales<strong id="financial-count">—</strong></div>
-      <div>Recorded sales tax<strong id="financial-tax">—</strong></div>
+      <div>Annual revenue<strong id="financial-total">â€”</strong></div>
+      <div><span id="financial-limit-label">Remaining until threshold</span><strong id="financial-remaining">â€”</strong></div>
+      <div>Recorded sales<strong id="financial-count">â€”</strong></div>
+      <div>Recorded sales tax<strong id="financial-tax">â€”</strong></div>
     </div>
     <div class="financial-progress-track" role="progressbar" aria-label="Annual revenue threshold" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0" id="financial-progress"><div id="financial-progress-fill"></div></div>
     <div class="financial-progress-label"><span id="financial-percent">0%</span><span id="financial-threshold">$5,000</span></div>
@@ -141,7 +141,7 @@
       <div class="table-container"><table class="products-table"><thead><tr><th>Order</th><th>Customer</th><th>Paid</th><th>Fulfillment</th><th></th></tr></thead><tbody id="orders-body"></tbody></table></div>
     </div>
     <div id="orders-detail" hidden>
-      <button id="orders-back" type="button" class="secondary">← Back to orders</button>
+      <button id="orders-back" type="button" class="secondary">â† Back to orders</button>
       <h3 id="orders-reference"></h3><p id="orders-description"></p>
       <div class="orders-detail-grid">
         <div class="orders-card"><h3>Purchased castings</h3><div id="orders-items"></div><dl id="orders-costs" class="orders-costs"></dl></div>
@@ -173,7 +173,7 @@
       <div class="table-container"><table class="products-table"><thead><tr><th>Received</th><th>Customer</th><th>Components</th><th>Quantity</th><th>Status</th><th></th></tr></thead><tbody id="custom-body"></tbody></table></div>
     </div>
     <div id="custom-detail" hidden>
-      <button id="custom-back" type="button" class="secondary">← Back to requests</button>
+      <button id="custom-back" type="button" class="secondary">â† Back to requests</button>
       <h3 id="custom-reference"></h3><p id="custom-status"></p>
       <div class="orders-detail-grid">
         <div class="orders-card"><h3>Model components</h3><div id="custom-files" class="custom-files-grid"></div></div>
@@ -203,12 +203,12 @@
             </div>
 
             <div class="catalog-summary">
-                <div>Active catalog<strong id="total-count">—</strong></div>
-                <div>Available<strong id="available-count">—</strong></div>
-                <div>Reserved<strong id="reserved-count">—</strong></div>
-                <div>Sold<strong id="sold-count">—</strong></div>
-                <div>Unavailable<strong id="unavailable-count">—</strong></div>
-                <div>Archived<strong id="archived-count">—</strong></div>
+                <div>Active catalog<strong id="total-count">â€”</strong></div>
+                <div>Available<strong id="available-count">â€”</strong></div>
+                <div>Reserved<strong id="reserved-count">â€”</strong></div>
+                <div>Sold<strong id="sold-count">â€”</strong></div>
+                <div>Unavailable<strong id="unavailable-count">â€”</strong></div>
+                <div>Archived<strong id="archived-count">â€”</strong></div>
             </div>
             <div class="catalog-tools">
                 <input id="product-search" type="search" placeholder="Search products..." aria-label="Search products" disabled>
@@ -256,7 +256,7 @@
                 <div>
                     <button id="back-to-products"
                             class="secondary">
-                        ← Back to products
+                        â† Back to products
                     </button>
 
                     <h2 id="editor-heading">New product</h2>
@@ -422,7 +422,7 @@
         </section>
 
         <div class="notice" id="development-notice">
-            Production inventory — changes affect the real storefront.
+            Production inventory â€” changes affect the real storefront.
             Online purchasing, orders and custom casting are still paused.
         </div>
 
@@ -439,3 +439,4 @@
 
 </body>
 </html>
+

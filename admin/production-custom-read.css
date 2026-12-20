@@ -5,3 +5,53 @@
 .custom-file button,.custom-file a{align-self:flex-start}
 .custom-instructions{white-space:pre-wrap;overflow-wrap:anywhere}
 #custom-customer,#custom-reference{overflow-wrap:anywhere}
+
+#custom-panel .orders-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+}
+
+#custom-panel .orders-summary > div,
+#custom-panel .orders-card {
+    border: 1px solid #ffffff24;
+    background: #121619;
+    border-radius: 10px;
+    padding: 20px;
+    min-width: 0;
+}
+
+#custom-panel .orders-summary strong {
+    display: block;
+    font-size: 1.6rem;
+    color: #d9a66a;
+    margin-top: 8px;
+}
+
+#custom-panel .orders-toolbar {
+    display: flex;
+    margin-bottom: 16px;
+}
+
+#custom-panel .orders-toolbar input {
+    width: 100%;
+    padding: 12px;
+    background: #121619;
+    color: inherit;
+    border: 1px solid #ffffff24;
+    border-radius: 8px;
+}
+
+#custom-panel .orders-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+@media (max-width: 760px) {
+    #custom-panel .orders-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
