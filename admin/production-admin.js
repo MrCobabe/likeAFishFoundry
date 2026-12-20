@@ -345,7 +345,7 @@ function openEditor(product = null) {
         ? product.price?.value
         : product?.price;
 
-    element("editor-price").value = price ?? "";
+    element("editor-price").value = product ? (price ?? "") : "50.00";
     element("weight-lbs").value = !product ? 0 : product.weightOz == null ? "" : Math.floor(product.weightOz/16);
     element("weight-oz").value = !product ? 4 : product.weightOz == null ? "" : product.weightOz%16;
     element("shipping-override").value = product?.shippingOverrideCents == null ? "" : (product.shippingOverrideCents/100).toFixed(2);
