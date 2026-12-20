@@ -1,0 +1,7 @@
+.custom-files-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:1rem}
+.custom-file{min-width:0;display:flex;flex-direction:column;gap:.65rem;padding:.8rem;border:1px solid #ffffff20;border-radius:8px;overflow-wrap:anywhere}
+.custom-file img,.custom-placeholder{width:100%;aspect-ratio:1;object-fit:contain;background:#141715;border-radius:5px}
+.custom-placeholder{display:grid;place-items:center;color:#b5b4a9;font-size:.85rem;text-align:center;padding:.5rem;box-sizing:border-box}
+.custom-file button,.custom-file a{align-self:flex-start}
+.custom-instructions{white-space:pre-wrap;overflow-wrap:anywhere}
+#custom-customer,#custom-reference{overflow-wrap:anywhere}

@@ -7,13 +7,14 @@
           content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
 
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://x50biutc3m.execute-api.us-east-2.amazonaws.com https://cognito-idp.us-east-2.amazonaws.com https://us-east-24t766lukr.auth.us-east-2.amazoncognito.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com; connect-src https://x50biutc3m.execute-api.us-east-2.amazonaws.com https://cognito-idp.us-east-2.amazonaws.com https://us-east-24t766lukr.auth.us-east-2.amazoncognito.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <title>Administration | Like a Fish Foundry</title>
 
     <link rel="stylesheet" href="admin.css?v=quote-approval-1">
     <link rel="stylesheet" href="production-financial.css?v=1">
     <link rel="stylesheet" href="production-orders.css?v=1">
+    <link rel="stylesheet" href="production-custom-read.css?v=1">
 </head>
 <body>
 
@@ -70,7 +71,7 @@
         <div class="dashboard-grid" id="dashboard-cards">
 <button type="button" class="panel dashboard-tile" id="manage-products-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9"/></svg><strong>Products</strong><small>Manage catalog and inventory</small></button>
 <button type="button" class="panel dashboard-tile" id="orders-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l2 14H3z M8 8V5a4 4 0 0 1 8 0v3"/></svg><strong>Orders</strong><small>Manage paid orders and shipments</small></button>
-<button type="button" class="panel dashboard-tile" id="custom-open" disabled aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 7-4 4-7-7z M12 10L3 19l2 2 9-9"/></svg><strong>Custom castings</strong><small>Temporarily unavailable</small></button>
+<button type="button" class="panel dashboard-tile" id="custom-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 7-4 4-7-7z M12 10L3 19l2 2 9-9"/></svg><strong>Custom castings</strong><small>View casting requests and models</small></button>
 <button type="button" class="panel dashboard-tile" id="financial-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18 M7 16v-4 M12 16V8 M17 16V4"/></svg><strong>Financials</strong><small>Revenue and external sales</small></button>
 <button type="button" class="panel dashboard-tile" id="settings-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6"/></svg><strong>Store settings</strong><small>Shipping and preferences</small></button>
 </div>
@@ -154,6 +155,29 @@
           <p class="orders-note">Shipment emails are queued and normally sent within five minutes.</p>
           <h3>Customer emails</h3><div id="orders-emails"></div>
         </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+        <section id="custom-panel" class="panel" hidden>
+  <div class="products-heading">
+    <div><span class="eyebrow">CUSTOM WORK</span><h2>Custom castings</h2></div>
+    <div class="heading-actions"><button id="custom-refresh" type="button" class="secondary">Refresh</button><button id="custom-close" type="button" class="secondary">Back to dashboard</button></div>
+  </div>
+  <p id="custom-message" role="status" aria-live="polite"></p>
+  <div id="custom-content" hidden>
+    <div id="custom-list-view">
+      <div class="orders-summary"><div>Requests<strong id="custom-count">0</strong></div><div>New requests<strong id="custom-new">0</strong></div></div>
+      <div class="orders-toolbar"><input id="custom-search" type="search" placeholder="Search customer, reference or component..." aria-label="Search requests"></div>
+      <div class="table-container"><table class="products-table"><thead><tr><th>Received</th><th>Customer</th><th>Components</th><th>Quantity</th><th>Status</th><th></th></tr></thead><tbody id="custom-body"></tbody></table></div>
+    </div>
+    <div id="custom-detail" hidden>
+      <button id="custom-back" type="button" class="secondary">← Back to requests</button>
+      <h3 id="custom-reference"></h3><p id="custom-status"></p>
+      <div class="orders-detail-grid">
+        <div class="orders-card"><h3>Model components</h3><div id="custom-files" class="custom-files-grid"></div></div>
+        <div class="orders-card"><h3>Customer and request</h3><p id="custom-customer"></p><p id="custom-quantity"></p><h4>Instructions</h4><p id="custom-instructions" class="custom-instructions"></p><p id="custom-notification"></p></div>
       </div>
     </div>
   </div>
@@ -411,7 +435,7 @@
     <img id="photo-full" alt="Full-size product photograph">
 </dialog>
 
-<script type="module" src="production-admin.bundle.js?v=production-orders-1"></script>
+<script type="module" src="production-admin.bundle.js?v=production-custom-read-1"></script>
 
 </body>
 </html>

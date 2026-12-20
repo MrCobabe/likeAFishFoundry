@@ -1,3 +1,4 @@
+import { setupProductionCustomRead } from "./production-custom-read.js";
 import { setupProductionOrders } from "./production-orders.js";
 import { setupProductionFinancials } from "./production-financial.js";
 
@@ -840,4 +841,5 @@ element("settings-form").onsubmit=async e=>{e.preventDefault();if(settingsBusy||
 
 setupProductionFinancials();
 setupProductionOrders();
+setupProductionCustomRead();
 start();
