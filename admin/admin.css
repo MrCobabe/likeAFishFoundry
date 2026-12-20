@@ -899,3 +899,14 @@ button.danger:hover:not(:disabled) {
 }
 .customer-page-preview iframe { display:block; width:100%; flex:1; min-height:0; border:0; background:#111311; }
 .customer-page-preview-action { margin: 12px 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+
+/* Quote approval */
+.quote-approval-summary{border:1px solid var(--border);border-left:4px solid var(--bronze);border-radius:8px;padding:13px 15px;margin:15px 0;background:var(--background)}
+.quote-approval-summary p{margin:6px 0;font-size:.9rem}
+.quote-approval-summary small{display:block;margin-top:6px;color:var(--muted)}
+.quote-approval-summary details{margin-top:10px}
+.quote-approval-summary[data-approval="ACCEPTED"]{border-left-color:#91bd8b}
+.quote-approval-summary[data-approval="DECLINED"]{border-left-color:#df928a}
+.custom-state.approval-accepted{color:#91bd8b}
+.custom-state.approval-declined{color:#df928a}
+.approval-warning{color:var(--bronze)}

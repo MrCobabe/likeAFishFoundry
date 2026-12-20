@@ -96,3 +96,18 @@ dialog::backdrop{background:#000d;backdrop-filter:blur(5px)}
 .history-entry p{margin-top:6px}
 #production-photo-status:empty{display:none}
 @media(max-width:400px){.production-timeline{grid-template-columns:repeat(2,minmax(0,1fr));}.progress-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Customer approval */
+.approval-section{padding:16px 0;border-top:1px solid var(--line);margin:0 0 16px}
+.approval-section h3{font-family:Georgia,serif;font-size:1.2rem;margin:0 0 8px}
+.approval-section p{margin:0 0 10px}
+.approval-actions{display:grid;gap:9px}
+.approval-section[data-status="ACCEPTED"] h3{color:#b5ca9b}
+.approval-section[data-status="DECLINED"] h3{color:#e1a59b}
+#approval-feedback:empty{display:none}
+#approval-feedback:not(:empty){margin-top:10px}
+#decision-dialog h2{margin-bottom:10px}
+#decline-reason-label{display:grid;gap:7px;font-size:.9rem;color:var(--muted)}
+#decline-reason{width:100%;resize:vertical;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:10px;font:inherit}
+.decision-actions{justify-content:flex-end}
+@media(max-width:400px){.decision-actions .btn{width:100%}}

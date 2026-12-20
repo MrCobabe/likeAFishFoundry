@@ -7,12 +7,16 @@ export function renderPaymentRelease(request,save,reload,active,dirty){
  const release=request.paymentRelease;
  const enabled=release?.quoteRevision===request.quote?.revision&&!!release?.enabledAt&&!!release?.pourCompletedAt;
  if(paid){section.append(node('p','Paid — payment received.'));return section;}
- if(enabled){
+ if(enabled&&['ACCEPTED','LEGACY_RELEASED'].includes(request.approval?.status)){
    section.append(node('p','Ready for purchase — payment enabled.'));
    section.append(node('small','Pour completed '+new Date(release.pourCompletedAt).toLocaleString()));
    const status=release.notification?.status;
    const messages={SENT:'Readiness email accepted by the email service (TEST — owner inbox only).',FAILED:'Readiness email failed. Payment remains enabled; contact the customer manually.',UNCERTAIN:'Email delivery is uncertain. Payment remains enabled; review before contacting the customer.',SENDING:'Email sending or awaiting confirmation. Refresh to review.'};
    section.append(node('p',messages[status]||'Email status unavailable.'));
+   return section;
+ }
+ if(request.approval?.status!=='ACCEPTED'){
+   section.append(node('p','Customer approval is required before payment can be released.'));
    return section;
  }
  section.append(node('p','In progress — customer payment is disabled.'));

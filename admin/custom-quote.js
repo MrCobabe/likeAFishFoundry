@@ -21,6 +21,27 @@ function deliverySummary(request) {
     return s;
 }
 
+function approvalSummary(request){
+    const box=make('div',null,'quote-approval-summary');
+    const status=request.approval?.status||'NOT_OFFERED';
+    box.dataset.approval=status;
+    const labels={AWAITING_APPROVAL:'Awaiting customer approval',ACCEPTED:'Customer accepted',DECLINED:'Customer declined',LEGACY_PAID:'Paid before approval workflow',LEGACY_RELEASED:'Released before approval workflow',NOT_OFFERED:'Quote not offered'};
+    box.append(make('strong',labels[status]||'Approval unavailable'));
+    if(status==='AWAITING_APPROVAL')box.append(make('p','Do not start production until the customer accepts.'));
+    if(status==='ACCEPTED'||status==='DECLINED'){
+        const d=request.quoteDecision;
+        box.append(make('p','Decision recorded: '+displayDate(request.approval?.decidedAt)));
+        if(d?.reason)box.append(make('p','Customer reason: '+d.reason,'quote-notes'));
+        if(d?.notification?.status)box.append(make('small','Owner notification: '+({SENT:'Accepted by email service',FAILED:'Failed — decision is saved',UNCERTAIN:'Unconfirmed — decision is saved',SENDING:'Sending or awaiting confirmation'}[d.notification.status]||'Unknown')));
+    }
+    if(request.quoteHistory?.length){
+        const history=make('details');history.append(make('summary','Previous quote revisions'));
+        for(const h of [...request.quoteHistory].reverse())history.append(make('p',money(h.quote?.totalCents)+' · '+(h.decision?.status||'No decision')+' · replaced '+displayDate(h.replacedAt)));
+        box.append(history);
+    }
+    return box;
+}
+
 function confirmDelivery(request,quote,action) {
     const verb = action === 'RETRY' ? 'Retry this quote email?' : 'Publish this saved quote and send the email?';
     return confirm([
@@ -32,12 +53,12 @@ function confirmDelivery(request,quote,action) {
         'A new private project link will be generated.',
         action === 'RETRY'
             ? 'The previous private link will be replaced.'
-            : 'The quote will become read-only after publication.',
+            : 'The quote will await customer approval before production can begin.',
         'Payment remains disabled.'
     ].join('\n'));
 }
 
-function readOnlyQuote(request, section, deliver, reload, active) {
+function readOnlyQuote(request, section, save, deliver, reload, active) {
     const q=request.quote;
     if (!q) {section.append(make('p','No saved quote.'));return section;}
     const details=make('div',null,'quote-readonly');
@@ -88,18 +109,27 @@ function readOnlyQuote(request, section, deliver, reload, active) {
         };
         actions.append(control);
     }
+    const canRevise=eligible&&request.paymentRelease==null&&['SENT','FAILED'].includes(email?.status)&&
+        (!request.projectProgress||(request.projectProgress.stage==='PLANNING'&&!request.projectProgress.photos?.length&&!request.projectProgress.history?.some(h=>h.stage!=='PLANNING')));
+    if(canRevise){
+        const revise=button('Revise Quote','secondary');
+        revise.onclick=()=>{if(active())section.replaceWith(renderQuoteEditor(request,save,deliver,reload,active,true));};
+        actions.append(revise);
+    }
     actions.append(refresh);section.append(actions,status);
     return section;
 }
 
-export function renderQuoteEditor(request, save, deliver, reload, active){
+export function renderQuoteEditor(request, save, deliver, reload, active, replacing=false){
     const section=make('section',null,'custom-quote');const q=request.quote;
     section.append(make('h3','Casting quote'),make('p',`Requested quantity: ${request.quantity} · ${q?.status || 'No draft yet'}`));
-    if(request.status!=='NEW'||request.payment!=null||request.production!=null||(q!=null&&q.status!=='DRAFT')||request.quoteEmail!=null){
-        return readOnlyQuote(request,section,deliver,reload,active);
+    section.append(approvalSummary(request));
+    if(!replacing&&(request.status!=='NEW'||request.payment!=null||request.production!=null||(q!=null&&q.status!=='DRAFT')||request.quoteEmail!=null)){
+        return readOnlyQuote(request,section,save,deliver,reload,active);
     }
+    if(replacing)section.append(make('p','Saving a revised draft withdraws the current offer and clears its approval. The new quote must be sent and accepted again.','approval-warning'));
     const form=make('form');const fields=make('fieldset',null,'quote-fields');const inputs={};
-    let revision=request.revision,savedQuote=q,dirty=false,busy=false,needsReload=false;
+    let revision=request.revision,savedQuote=replacing?null:q,dirty=replacing,busy=false,needsReload=false;
     function field(key,label,value,opts={}){const l=make('label',label);const i=make(opts.multiline?'textarea':'input');if(!opts.multiline)i.type=opts.type||'text';for(const [k,v] of Object.entries(opts)){if(!['multiline','type'].includes(k))i[k]=v;}i.value=value??'';i.name=key;l.append(i);fields.append(l);inputs[key]=i;return i;}
     field('unitPriceCents','Casting price per unit ($)',q?(q.unitPriceCents/100).toFixed(2):'',{type:'number',min:'0.01',max:'100000',step:'0.01',required:true});
     field('quantity','Quoted quantity',q?.quantity??request.quantity,{type:'number',min:'1',max:'1000',step:'1',required:true});
@@ -108,11 +138,11 @@ export function renderQuoteEditor(request, save, deliver, reload, active){
     field('turnaround','Estimated turnaround',q?.turnaround,{required:true,maxLength:250});
     field('notes','Customer notes',q?.notes,{multiline:true,maxLength:5000,rows:4});
     const totals=make('div',null,'quote-totals');const status=make('p');status.setAttribute('role','status');
-    const saveBtn=button('Save Draft','secondary');saveBtn.type='submit';
+    const saveBtn=button(replacing?'Save Revised Draft':'Save Draft','secondary');saveBtn.type='submit';
     const sendBtn=button('Send Quote');
     const refresh=button('Reload saved quote','secondary');refresh.hidden=true;
     refresh.onclick=()=>{if(!busy && (!dirty||confirm('Reload this request and discard unsaved edits?')))reload();};
-    function payload(){return {expectedRevision:revision,unitPriceCents:cents(inputs.unitPriceCents.value),quantity:Number(inputs.quantity.value),shippingCents:cents(inputs.shippingCents.value),width:Number(inputs.width.value),height:Number(inputs.height.value),depth:Number(inputs.depth.value),turnaround:inputs.turnaround.value.trim(),notes:inputs.notes.value.trim()};}
+    function payload(){return {expectedRevision:revision,...(replacing?{replaceOffered:true}:{}),unitPriceCents:cents(inputs.unitPriceCents.value),quantity:Number(inputs.quantity.value),shippingCents:cents(inputs.shippingCents.value),width:Number(inputs.width.value),height:Number(inputs.height.value),depth:Number(inputs.depth.value),turnaround:inputs.turnaround.value.trim(),notes:inputs.notes.value.trim()};}
     function calculate(){const p=payload();const subtotal=p.unitPriceCents*p.quantity,total=subtotal+p.shippingCents;totals.replaceChildren();for(const [label,value] of [['Subtotal',subtotal],['Shipping',p.shippingCents],['Sales tax (disabled)',0],['Estimated total',total]])totals.append(row(label,value>=0?money(value):'—'));return p;}
     function updateControls(){
         fields.disabled=busy||needsReload;
@@ -127,10 +157,12 @@ export function renderQuoteEditor(request, save, deliver, reload, active){
         e.preventDefault();if(busy||needsReload||!active())return;
         const p=calculate();
         if(!revision||!Number.isSafeInteger(p.unitPriceCents)||p.unitPriceCents<1||!Number.isSafeInteger(p.shippingCents)||p.shippingCents<0||!Number.isSafeInteger(p.quantity)||p.quantity<1||p.quantity>1000||p.unitPriceCents*p.quantity+p.shippingCents>99999999||!p.turnaround||['width','height','depth'].some(k=>!Number.isFinite(p[k])||p[k]<=0||p[k]>1000)){status.textContent='Enter valid pricing, quantity, positive dimensions and turnaround.';return;}
+        if(replacing&&!confirm('Withdraw the existing quote and save a new draft? Any existing approval will be cleared.'))return;
         busy=true;updateControls();status.textContent='Saving draft…';
         try{
             const result=await save(p);if(!active())return;
             if(result.requestId!==request.requestId||typeof result.revision!=='string'||result.quote?.status!=='DRAFT')throw Error('Unexpected save response.');
+            if(replacing){await reload();return;}
             revision=result.revision;savedQuote=result.quote;dirty=false;
             status.textContent=`Draft saved. Total: ${money(savedQuote.totalCents)}. No email sent.`;
         }catch(e){
@@ -155,7 +187,7 @@ export function renderQuoteEditor(request, save, deliver, reload, active){
             updateControls();
         }
     };
-    const actions=make('div',null,'quote-actions');actions.append(saveBtn,sendBtn,refresh);
+    const actions=make('div',null,'quote-actions');actions.append(saveBtn,sendBtn,refresh);if(replacing){const cancel=button('Cancel Revision','secondary');cancel.onclick=()=>{if(!busy&&confirm('Discard revised quote edits?'))reload();};actions.append(cancel);}
     form.append(fields,totals,actions,status,make('small','Test mode: quote emails go only to the foundry owner. Payment is disabled.'));
     section.append(form);calculate();updateControls();return section;
 }

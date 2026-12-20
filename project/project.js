@@ -1,6 +1,7 @@
 "use strict";
 
 const ENDPOINT = "https://ndl1agabhl.execute-api.us-east-2.amazonaws.com/project/view";
+const DECISION_ENDPOINT = "https://ndl1agabhl.execute-api.us-east-2.amazonaws.com/project/decision";
 const CHECKOUT_ENDPOINT = "https://4er29ebq6h.execute-api.us-east-2.amazonaws.com/checkout/custom";
 const RETURN_KEY = "foundry.customCheckout.returnToken.v1";
 const byId = id => document.getElementById(id);
@@ -36,6 +37,8 @@ function requestAdminPreview(current, signal) {
 let generation = 0;
 let payableQuote = null;
 let checkoutRequest;
+let decisionRequest, decisionQuote, chosenDecision;
+let emailDecision = adminPreview ? null : new URLSearchParams(location.search).get("decision");
 let checkoutReturn = "";
 let missingReturnToken = false;
 
@@ -73,6 +76,15 @@ function closeViewer() {
 }
 
 function clearProject() {
+    decisionRequest?.abort();
+    decisionRequest = null;
+    decisionQuote = null;
+    chosenDecision = null;
+    if (byId("decision-dialog").open) byId("decision-dialog").close();
+    byId("approval-section").hidden = true;
+    byId("approval-actions").hidden = true;
+    byId("refresh-approval").hidden = true;
+    text("approval-feedback","");
     checkoutRequest?.abort();
     checkoutRequest = null;
     payableQuote = null;
@@ -259,6 +271,77 @@ function renderProgress(data) {
     byId("production-section").hidden=false;
 }
 
+function showDecision(action) {
+    if (adminPreview || !decisionQuote || decisionRequest || !["ACCEPT","DECLINE"].includes(action) ||
+        decisionQuote.token !== token()) return;
+    chosenDecision = action;
+    const accepting = action === "ACCEPT";
+    text("decision-title",accepting?"Accept this quote?":"Decline this quote?");
+    text("decision-description",accepting
+        ? "I agree to the quoted casting specifications and total of "+decisionQuote.total+". The foundry can begin production. No payment is collected today."
+        : "The foundry will be notified that you do not wish to proceed with this quote. You can contact the foundry to discuss a revised quote.");
+    byId("decline-reason-label").hidden = accepting;
+    byId("decline-reason").value = "";
+    text("confirm-decision",accepting?"Confirm acceptance":"Confirm decline");
+    if (!byId("decision-dialog").open) byId("decision-dialog").showModal();
+    byId("cancel-decision").focus();
+}
+
+function renderApproval(data, total) {
+    const status=data.approval?.status;
+    if(data.quote.status==="PAID" || !["AWAITING_APPROVAL","ACCEPTED","DECLINED"].includes(status)) return;
+    const section=byId("approval-section");
+    section.hidden=false;section.dataset.status=status;
+    const approved=status==="ACCEPTED",declined=status==="DECLINED";
+    text("approval-heading",approved?"Quote accepted":declined?"Quote declined":"Your approval is needed");
+    let message=approved?"Thank you for approving your quote! The foundry can begin production.":declined?"The foundry has recorded your decision. Contact us if you would like a revised quote.":"Review the price and specifications, then accept or decline. We will wait for your approval before beginning production. No payment is due today.";
+    if((approved||declined)&&Number.isFinite(Date.parse(data.approval.decidedAt)))message+=" Recorded "+new Date(data.approval.decidedAt).toLocaleDateString()+".";
+    if(adminPreview&&status==="AWAITING_APPROVAL")message+=" Actions are disabled in this admin preview.";
+    text("approval-summary",message);
+    const canDecide=!adminPreview&&status==="AWAITING_APPROVAL"&&data.decisionEnabled===true&&tokenPattern.test(token())&&
+        typeof data.quote.revision==="string"&&/^[a-f0-9-]{36}$/i.test(data.quote.revision);
+    byId("approval-actions").hidden=status!=="AWAITING_APPROVAL"||(!canDecide&&!adminPreview);
+    for(const id of ["accept-quote","decline-quote"])byId(id).disabled=!canDecide;
+    if(canDecide)decisionQuote={revision:data.quote.revision,token:token(),total};
+    if(!adminPreview&&status==="AWAITING_APPROVAL"&&!canDecide){
+        text("approval-feedback","Approval is not available yet. Refresh the page or contact the foundry.");
+        byId("refresh-approval").hidden=false;
+    }
+}
+
+async function submitDecision() {
+    if(adminPreview||!byId("decision-dialog").open||!decisionQuote||decisionRequest||!chosenDecision||decisionQuote.token!==token())return;
+    const snapshot=decisionQuote,action=chosenDecision,current=generation;
+    const reason=action==="DECLINE"?byId("decline-reason").value.trim():"";
+    byId("decision-dialog").close();
+    const controller=new AbortController();decisionRequest=controller;
+    const timeout=setTimeout(()=>controller.abort(),35000);
+    for(const id of ["accept-quote","decline-quote"])byId(id).disabled=true;
+    text("approval-feedback","Recording your decision…");
+    const stillCurrent=()=>generation===current&&decisionRequest===controller&&token()===snapshot.token;
+    try{
+        const result=await fetch(DECISION_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({token:snapshot.token,quoteRevision:snapshot.revision,action,confirmed:true,reason}),
+            credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal});
+        if(!stillCurrent())return;
+        if([403,404,410].includes(result.status)){unavailable();return;}
+        if(!result.ok)throw Error("Decision not confirmed");
+        const data=await result.json();
+        if(!stillCurrent())return;
+        if(data.approval?.status!==(action==="ACCEPT"?"ACCEPTED":"DECLINED"))throw Error("Unexpected decision response");
+        await loadProject();
+    }catch{
+        if(stillCurrent()){
+            decisionQuote=null;
+            text("approval-feedback","We could not confirm your decision. Refresh quote status before trying again.");
+            byId("refresh-approval").hidden=false;
+        }
+    }finally{
+        clearTimeout(timeout);
+        if(decisionRequest===controller)decisionRequest=null;
+    }
+}
+
 function render(data) {
     const q = data.quote;
     if (!validQuote(q) || typeof data.requestId !== "string" || !Array.isArray(data.files)) {
@@ -293,15 +376,20 @@ function render(data) {
     renderProgress(data);
     const paid = q.status === "PAID";
     const held = data.paymentReleased !== true && data.paymentState !== "PAID";
-    if (!paid) text("quote-status", held ? "In progress" : "Ready for purchase");
+    const approval=data.approval?.status;
+    const awaiting=approval==="AWAITING_APPROVAL", declined=approval==="DECLINED";
+    renderApproval(data,money(q.totalCents));
+    if (!paid) text("quote-status", declined?"Quote declined":awaiting?"Awaiting your approval":held ? "In progress" : "Ready for purchase");
     const pending = data.paymentState === "CHECKOUT_PENDING";
-    const eligible = !adminPreview && !paid && data.paymentEnabled === true && !held &&
+    const eligible = !adminPreview && !paid && !awaiting && !declined && data.paymentEnabled === true && !held &&
         typeof q.revision === "string" &&
         /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(q.revision);
     const confirming = pending && checkoutReturn === "success";
     if (eligible) payableQuote = { revision: q.revision, token: token() };
     byId("payment").disabled = !payableQuote;
-    byId("refresh-payment").hidden = adminPreview || paid || !(held || pending || checkoutReturn);
+    byId("payment").hidden = !paid&&(awaiting||declined);
+    byId("payment-note").hidden = !paid&&(awaiting||declined);
+    byId("refresh-payment").hidden = adminPreview || paid || awaiting || declined || !(held || pending || checkoutReturn);
     text("payment", paid ? "Paid" : held ? "In progress" : confirming ? "Check checkout status" :
         pending && !adminPreview ? "Continue checkout" : "Buy Now");
     if(held && !adminPreview) text("refresh-payment","Refresh project status");
@@ -315,6 +403,12 @@ function render(data) {
         "Online payment is not available right now. Please contact the foundry with any questions.");
     if (paid) checkoutReturn = "";
     showState("project");
+    if(decisionQuote && ["accept","decline"].includes(emailDecision)){
+        const action=emailDecision.toUpperCase();emailDecision=null;
+        // A link can only pre-open the confirmation. It never writes a decision.
+        history.replaceState(null,"",location.pathname+"#"+token());
+        showDecision(action);
+    }
 }
 
 async function startCheckout() {
@@ -424,6 +518,11 @@ async function loadProject() {
     }
 }
 
+byId("accept-quote").addEventListener("click",()=>showDecision("ACCEPT"));
+byId("decline-quote").addEventListener("click",()=>showDecision("DECLINE"));
+byId("confirm-decision").addEventListener("click",submitDecision);
+byId("cancel-decision").addEventListener("click",()=>byId("decision-dialog").close());
+byId("refresh-approval").addEventListener("click",loadProject);
 byId("payment").addEventListener("click", startCheckout);
 byId("refresh-payment").addEventListener("click", loadProject);
 byId("retry").addEventListener("click", loadProject);
@@ -447,6 +546,7 @@ if(adminPreview) {
     });
 }
 window.addEventListener("hashchange", () => {
+    emailDecision=null;
     checkoutReturn = "";
     missingReturnToken = false;
     loadProject();

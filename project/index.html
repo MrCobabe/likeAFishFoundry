@@ -8,9 +8,9 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://like-a-fish-foundry-stl-uploads.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-stl-uploads.s3.amazonaws.com https://s3.us-east-2.amazonaws.com https://s3.amazonaws.com; connect-src https://ndl1agabhl.execute-api.us-east-2.amazonaws.com https://4er29ebq6h.execute-api.us-east-2.amazonaws.com; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Your Custom Casting | Like a Fish Foundry</title>
-  <link rel="stylesheet" href="./project.css?v=progress-1">
+  <link rel="stylesheet" href="./project.css?v=quote-approval-1">
   <link rel="icon" href="data:,">
-  <script src="./project.js?v=payment-release-1" defer></script>
+  <script src="./project.js?v=quote-approval-1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -109,6 +109,16 @@
             <div><dt>Tax</dt><dd id="tax"></dd></div>
             <div class="total"><dt>Total</dt><dd id="total"></dd></div>
           </dl>
+          <section id="approval-section" class="approval-section" hidden aria-labelledby="approval-heading">
+            <h3 id="approval-heading">Quote approval</h3>
+            <p id="approval-summary" class="muted" role="status"></p>
+            <div id="approval-actions" class="approval-actions" hidden>
+              <button class="btn full" id="accept-quote" type="button">Accept Quote</button>
+              <button class="btn outline full" id="decline-quote" type="button">Decline Quote</button>
+            </div>
+            <p id="approval-feedback" class="muted" role="status"></p>
+            <button type="button" class="text-button" id="refresh-approval" hidden>Refresh quote status</button>
+          </section>
           <button class="btn full" id="payment" type="button" disabled>In progress</button>
           <p id="payment-note" class="muted" role="status"></p>
           <button class="text-button" id="refresh-payment" type="button" hidden>Refresh payment status</button>
@@ -119,6 +129,17 @@
     <noscript><p class="message-panel">JavaScript is required to open your private casting quote.</p></noscript>
   </main>
   <footer class="wrap footer">Like a Fish Foundry · Custom bronze casting</footer>
+  <dialog id="decision-dialog" aria-labelledby="decision-title">
+    <h2 id="decision-title"></h2>
+    <p id="decision-description"></p>
+    <label id="decline-reason-label" hidden>Reason for declining (optional)
+      <textarea id="decline-reason" maxlength="500" rows="3"></textarea>
+    </label>
+    <div class="actions decision-actions">
+      <button type="button" class="btn" id="confirm-decision"></button>
+      <button type="button" class="btn outline" id="cancel-decision">Cancel</button>
+    </div>
+  </dialog>
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div class="viewer-header"><strong id="viewer-title"></strong><button type="button" id="viewer-close" aria-label="Close preview">×</button></div>
     <img id="viewer-image" alt="">

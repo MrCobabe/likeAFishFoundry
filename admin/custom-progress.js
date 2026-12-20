@@ -45,6 +45,8 @@ export async function compressProgressPhoto(file) {
 export function renderProgressEditor(request,upload,publish,reload,active,preview){
     const section=make('section',null,'custom-quote custom-progress');
     section.append(make('h3','Production progress'));
+    const approved=request.quote?.status==='PAID'||['ACCEPTED','LEGACY_RELEASED'].includes(request.approval?.status);
+    if(!approved){section.append(make('p','Waiting for customer quote approval before production can begin.'));return section;}
     const eligible=['OFFERED','PAID'].includes(request.quote?.status)&&['NEW','QUOTED','AWAITING_PAYMENT','PAID','IN_PRODUCTION','COMPLETED','SHIPPED'].includes(request.status)&&request.quoteEmail?.status!=='SENDING';
     if(!eligible){section.append(make('p','Production updates become available after the quote is offered and email processing is complete.'));return section;}
     const current=request.projectProgress;
