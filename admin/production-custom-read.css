@@ -55,3 +55,14 @@
         grid-template-columns: 1fr;
     }
 }
+
+#custom-panel .custom-quote-card{margin-top:20px}
+#custom-quote-fields{display:grid;gap:10px;border:0;padding:0;max-width:700px}
+#custom-quote-fields input,#custom-quote-fields textarea{width:100%;min-width:0;box-sizing:border-box;padding:10px;background:#121619;color:inherit;border:1px solid #ffffff24;border-radius:6px;font:inherit}
+#custom-quote-fields label{display:block;color:#b8bdc0}
+.custom-quote-dimensions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#custom-quote-total{color:#d9a66a;font-size:1.4rem}
+.custom-quote-note{color:#aeb6bc;font-size:.9rem}
+#custom-panel [hidden]{display:none!important}
+@media(max-width:540px){.custom-quote-dimensions{grid-template-columns:1fr}}
+#custom-panel .custom-quote-card{grid-column:1/-1}

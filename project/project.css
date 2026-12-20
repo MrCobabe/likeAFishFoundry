@@ -111,3 +111,5 @@ dialog::backdrop{background:#000d;backdrop-filter:blur(5px)}
 #decline-reason{width:100%;resize:vertical;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:10px;font:inherit}
 .decision-actions{justify-content:flex-end}
 @media(max-width:400px){.decision-actions .btn{width:100%}}
+
+.viewer-scroll{overflow:auto;max-height:70vh}#viewer-image.zoomed{width:200%;max-width:none;max-height:none;object-fit:contain}#viewer-zoom{margin-bottom:12px}

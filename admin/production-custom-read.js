@@ -14,10 +14,19 @@ export function visibleRequests(requests,query){
 }
 const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString():"—";
 const size=v=>Number.isSafeInteger(v)&&v>=0?(v/1024/1024).toFixed(1)+" MB":"—";
-async function request(path=""){
+export function draftPayload(values,expectedRevision){
+ const cents=(value,min)=>{const v=String(value).trim();if(!/^\d{1,6}(?:\.\d{1,2})?$/.test(v))throw Error("Use valid dollar amounts with at most two decimal places.");const [whole,decimal=""]=v.split(".");const n=Number(whole)*100+Number(decimal.padEnd(2,"0"));if(n<min||n>10000000)throw Error("Invalid price or shipping amount.");return n;};
+ const dim=key=>{const v=Number(values[key]);if(!Number.isFinite(v)||v<=0||v>1000)throw Error("Enter positive dimensions in inches.");return v;};
+ const quantity=Number(values.quantity),unitPriceCents=cents(values.price,1),shippingCents=cents(values.shipping,0);
+ if(!Number.isSafeInteger(quantity)||quantity<1||quantity>1000||unitPriceCents*quantity+shippingCents>99999999)throw Error("Invalid quantity or quote total.");
+ const turnaround=String(values.turnaround).trim(),notes=String(values.notes).trim();
+ if(!turnaround||turnaround.length>250||notes.length>5000||!expectedRevision)throw Error("Complete the quote details and refresh if needed.");
+ return {expectedRevision,unitPriceCents,shippingCents,quantity,width:dim("width"),height:dim("height"),depth:dim("depth"),turnaround,notes};
+}
+async function request(path="",method="GET",body){
  const user=await initializeAuth();
  if(!user||user.expired||!user.access_token)throw Error("Session expired. Please sign in again.");
- const r=await fetch(BASE+path,{method:"GET",cache:"no-store",headers:{Authorization:"Bearer "+user.access_token,Accept:"application/json"}});
+ const r=await fetch(BASE+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+user.access_token,Accept:"application/json",...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
  const result=await r.json().catch(()=>null);
  if(!r.ok)throw Error(result?.error||"Custom request API: HTTP "+r.status);
  if(!result)throw Error("Invalid API response.");
@@ -27,11 +36,29 @@ export function setupProductionCustomRead(){
  const el=id=>document.getElementById(id),panel=el("custom-panel");
  const node=(tag,text,css)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(css)n.className=css;return n;};
  const button=(text,action)=>{const b=node("button",text,"secondary");b.type="button";b.onclick=action;return b;};
- let requests=[],selected=null,generation=0,busy=false;
+ let requests=[],selected=null,generation=0,busy=false,quoteDirty=false;
+ const quoteFields=["price","quantity","shipping","width","height","depth","turnaround","notes"];
+ const qe=k=>el("custom-quote-"+k);
+ const form=el("custom-quote-form");
+ const canEdit=r=>r?.status==="NEW"&&!r.archivedAt&&(!r.quote||r.quote.status==="DRAFT");
+ function resetQuote(){quoteDirty=false;form.hidden=true;el("custom-quote-status").textContent="";el("custom-quote-total").textContent="";for(const k of quoteFields)qe(k).value="";}
+ function renderQuote(r){resetQuote();el("custom-quote-status").textContent=r.quote?"Quote: "+r.quote.status:"No quote created.";
+ if(!canEdit(r))return;const q=r.quote??{};form.hidden=false;
+ for(const [k,v] of Object.entries({price:Number.isSafeInteger(q.unitPriceCents)?(q.unitPriceCents/100).toFixed(2):"",quantity:q.quantity??r.quantity??1,shipping:Number.isSafeInteger(q.shippingCents)?(q.shippingCents/100).toFixed(2):"0.00",width:q.dimensions?.width??"",height:q.dimensions?.height??"",depth:q.dimensions?.depth??"",turnaround:q.turnaround??"",notes:q.notes??""}))qe(k).value=v;
+ previewTotal();}
+ function payload(){return draftPayload(Object.fromEntries(quoteFields.map(k=>[k,qe(k).value])),selected?.revision);}
+ function previewTotal(){try{const p=payload();el("custom-quote-total").textContent=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format((p.unitPriceCents*p.quantity+p.shippingCents)/100);}catch{el("custom-quote-total").textContent="—";}}
+ function discard(){return !quoteDirty||confirm("Discard unsaved quote changes?");}
+ form.oninput=()=>{quoteDirty=true;previewTotal();};
+ form.onsubmit=async e=>{e.preventDefault();if(busy||!canEdit(selected))return;let p;try{p=payload();}catch(e){msg(e.message);return;}
+ const id=selected.requestId,v=++generation;lock(true);msg("Saving draft quote…");
+ try{const r=await request("/"+encodeURIComponent(id)+"/quote","PUT",p);if(!active(v))return;if(r.requestId!==id||r.quote?.status!=="DRAFT"||!r.revision)throw Error("Unexpected quote response.");selected={...selected,quote:r.quote,revision:r.revision};renderQuote(selected);msg("Draft saved. No email has been sent.");}
+ catch(e){if(active(v))msg(e.message+" Refresh before retrying if the save could not be confirmed.");}finally{if(active(v))lock(false);}
+ };
  const active=v=>generation===v&&!panel.hidden&&!el("dashboard").hidden;
  const msg=t=>el("custom-message").textContent=t;
- function lock(value){busy=value;for(const id of ["custom-refresh","custom-close","custom-back","custom-search"])el(id).disabled=value;for(const b of panel.querySelectorAll("#custom-body button,#custom-files button"))b.disabled=value;}
- function clearDetail(){selected=null;el("custom-detail").hidden=true;for(const id of ["custom-reference","custom-status","custom-files","custom-customer","custom-quantity","custom-instructions","custom-notification"])el(id).replaceChildren();}
+ function lock(value){busy=value;el("custom-quote-fields").disabled=value;for(const id of ["custom-refresh","custom-close","custom-back","custom-search"])el(id).disabled=value;for(const b of panel.querySelectorAll("#custom-body button,#custom-files button"))b.disabled=value;}
+ function clearDetail(){resetQuote();selected=null;el("custom-detail").hidden=true;for(const id of ["custom-reference","custom-status","custom-files","custom-customer","custom-quantity","custom-instructions","custom-notification"])el(id).replaceChildren();}
  function clear(){generation++;panel.hidden=true;requests=[];clearDetail();el("custom-content").hidden=true;el("custom-body").replaceChildren();el("custom-search").value="";el("custom-count").textContent=0;el("custom-new").textContent=0;msg("");lock(false);}
  onSessionExpired(clear);el("logout-button").addEventListener("click",clear);
  function renderList(){
@@ -51,6 +78,7 @@ export function setupProductionCustomRead(){
   el("custom-quantity").textContent="Quantity: "+(r.quantity??"—");
   el("custom-instructions").textContent=r.message||"No additional instructions.";
   el("custom-notification").textContent="Owner notification: "+(r.ownerNotificationStatus??"Unknown");
+  renderQuote(r);
   const container=el("custom-files");
   for(const f of r.files){
    const item=node("div",undefined,"custom-file");
@@ -77,8 +105,8 @@ export function setupProductionCustomRead(){
   catch(e){if(active(v))msg(e.message);}finally{if(active(v))lock(false);}
  }
  el("custom-open").onclick=()=>{clear();panel.hidden=false;el("dashboard-cards").hidden=true;el("products-panel").hidden=true;return load();};
- el("custom-close").onclick=()=>{if(!busy){clear();el("dashboard-cards").hidden=false;}};
- el("custom-refresh").onclick=()=>selected?openRequest(selected.requestId):load();
- el("custom-back").onclick=()=>{if(!busy){clearDetail();el("custom-list-view").hidden=false;msg("");}};
+ el("custom-close").onclick=()=>{if(!busy&&discard()){clear();el("dashboard-cards").hidden=false;}};
+ el("custom-refresh").onclick=()=>{if(discard())return selected?openRequest(selected.requestId):load();};
+ el("custom-back").onclick=()=>{if(!busy&&discard()){clearDetail();el("custom-list-view").hidden=false;msg("");}};
  el("custom-search").oninput=renderList;
 }

@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="admin.css?v=quote-approval-1">
     <link rel="stylesheet" href="production-financial.css?v=1">
     <link rel="stylesheet" href="production-orders.css?v=1">
-    <link rel="stylesheet" href="production-custom-read.css?v=2">
+    <link rel="stylesheet" href="production-custom-read.css?v=3">
 </head>
 <body>
 
@@ -177,7 +177,27 @@
       <h3 id="custom-reference"></h3><p id="custom-status"></p>
       <div class="orders-detail-grid">
         <div class="orders-card"><h3>Model components</h3><div id="custom-files" class="custom-files-grid"></div></div>
-        <div class="orders-card"><h3>Customer and request</h3><p id="custom-customer"></p><p id="custom-quantity"></p><h4>Instructions</h4><p id="custom-instructions" class="custom-instructions"></p><p id="custom-notification"></p></div>
+        <div class="orders-card"><h3>Customer and request</h3><p id="custom-customer"></p><p id="custom-quantity"></p><h4>Instructions</h4><p id="custom-instructions" class="custom-instructions"></p><p id="custom-notification"></p></div><section id="custom-quote-section" class="orders-card custom-quote-card">
+  <h3>Draft quote</h3><p id="custom-quote-status"></p>
+  <form id="custom-quote-form" hidden>
+    <fieldset id="custom-quote-fields">
+      <label for="custom-quote-price">Price per casting ($)</label><input id="custom-quote-price" inputmode="decimal" required>
+      <label for="custom-quote-quantity">Quantity</label><input id="custom-quote-quantity" type="number" min="1" max="1000" required>
+      <label for="custom-quote-shipping">Shipping ($)</label><input id="custom-quote-shipping" inputmode="decimal" required>
+      <div class="custom-quote-dimensions">
+        <div><label for="custom-quote-width">Width (in)</label><input id="custom-quote-width" type="number" step="any" min="0.001" required></div>
+        <div><label for="custom-quote-height">Height (in)</label><input id="custom-quote-height" type="number" step="any" min="0.001" required></div>
+        <div><label for="custom-quote-depth">Depth (in)</label><input id="custom-quote-depth" type="number" step="any" min="0.001" required></div>
+      </div>
+      <label for="custom-quote-turnaround">Estimated turnaround</label><input id="custom-quote-turnaround" maxlength="250" required placeholder="e.g. 3–4 weeks">
+      <label for="custom-quote-notes">Notes for customer</label><textarea id="custom-quote-notes" maxlength="5000" rows="4"></textarea>
+      <p>Draft total: <strong id="custom-quote-total">—</strong></p>
+      <p class="custom-quote-note">Draft only. No payment or email is sent. Sales tax is not calculated in this draft.</p>
+      <button type="submit">Save draft quote</button>
+    </fieldset>
+  </form>
+</section>
+
       </div>
     </div>
   </div>
@@ -422,8 +442,7 @@
         </section>
 
         <div class="notice" id="development-notice">
-            Production inventory â€” changes affect the real storefront.
-            Online purchasing, orders and custom casting are still paused.
+            Production inventory — changes affect the real storefront. Online payments and customer submissions remain paused.
         </div>
 
     </section>
@@ -435,7 +454,7 @@
     <img id="photo-full" alt="Full-size product photograph">
 </dialog>
 
-<script type="module" src="production-admin.bundle.js?v=production-custom-read-1"></script>
+<script type="module" src="production-admin.bundle.js?v=production-quote-draft-1"></script>
 
 </body>
 </html>
