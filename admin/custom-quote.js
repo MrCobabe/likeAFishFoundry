@@ -1,3 +1,4 @@
+import {config as environment} from "./environment.js";
 const money = cents => Number.isSafeInteger(cents) ? new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100) : '—';
 const make = (tag,text,cls) => {const e=document.createElement(tag); if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const displayDate = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : '—';
@@ -49,7 +50,7 @@ function confirmDelivery(request,quote,action) {
         'Customer: ' + (request.customer?.name || 'Unnamed customer'),
         'Customer email: ' + (request.customer?.email || 'Unavailable'),
         'Quote total: ' + money(quote.totalCents),'',
-        'TEST MODE: email is sent only to cobagabe@isu.edu, not the customer.',
+        environment.testEmail?'TEST MODE: email is sent only to the foundry owner.':'This email will be sent to the saved customer address.',
         'A new private project link will be generated.',
         action === 'RETRY'
             ? 'The previous private link will be replaced.'
@@ -83,7 +84,7 @@ function readOnlyQuote(request, section, save, deliver, reload, active) {
     const refresh=button('Reload quote','secondary');
     refresh.onclick=()=>reload();
     const email=request.quoteEmail;
-    const eligible=request.status==='NEW'&&q.status==='OFFERED'&&request.payment==null&&request.production==null;
+    const eligible=!request.archivedAt&&request.status==='NEW'&&q.status==='OFFERED'&&request.payment==null&&request.production==null;
     let action, control;
     if(eligible && email?.status==='FAILED' && email.quoteRevision===q.revision && !email.messageId && q.sentAt==null){
         action='RETRY';control=button('Retry Quote Email');
@@ -121,10 +122,10 @@ function readOnlyQuote(request, section, save, deliver, reload, active) {
 }
 
 export function renderQuoteEditor(request, save, deliver, reload, active, replacing=false){
-    const section=make('section',null,'custom-quote');const q=request.quote;
+    const section=make('section',null,'custom-quote quote-editor');const q=request.quote;
     section.append(make('h3','Casting quote'),make('p',`Requested quantity: ${request.quantity} · ${q?.status || 'No draft yet'}`));
     section.append(approvalSummary(request));
-    if(!replacing&&(request.status!=='NEW'||request.payment!=null||request.production!=null||(q!=null&&q.status!=='DRAFT')||request.quoteEmail!=null)){
+    if(!replacing&&(request.archivedAt||request.status!=='NEW'||request.payment!=null||request.production!=null||(q!=null&&q.status!=='DRAFT')||request.quoteEmail!=null)){
         return readOnlyQuote(request,section,save,deliver,reload,active);
     }
     if(replacing)section.append(make('p','Saving a revised draft withdraws the current offer and clears its approval. The new quote must be sent and accepted again.','approval-warning'));
@@ -145,6 +146,7 @@ export function renderQuoteEditor(request, save, deliver, reload, active, replac
     function payload(){return {expectedRevision:revision,...(replacing?{replaceOffered:true}:{}),unitPriceCents:cents(inputs.unitPriceCents.value),quantity:Number(inputs.quantity.value),shippingCents:cents(inputs.shippingCents.value),width:Number(inputs.width.value),height:Number(inputs.height.value),depth:Number(inputs.depth.value),turnaround:inputs.turnaround.value.trim(),notes:inputs.notes.value.trim()};}
     function calculate(){const p=payload();const subtotal=p.unitPriceCents*p.quantity,total=subtotal+p.shippingCents;totals.replaceChildren();for(const [label,value] of [['Subtotal',subtotal],['Shipping',p.shippingCents],['Sales tax (disabled)',0],['Estimated total',total]])totals.append(row(label,value>=0?money(value):'—'));return p;}
     function updateControls(){
+        section.dataset.dirty=String(dirty);
         fields.disabled=busy||needsReload;
         saveBtn.disabled=busy||needsReload;
         sendBtn.disabled=busy||needsReload||dirty||!savedQuote||!revision;
@@ -174,7 +176,7 @@ export function renderQuoteEditor(request, save, deliver, reload, active, replac
     sendBtn.onclick=async()=>{
         if(sendBtn.disabled||busy||dirty||needsReload||!savedQuote||!active())return;
         if(!confirmDelivery(request,savedQuote,'SEND'))return;
-        busy=true;updateControls();status.textContent='Publishing quote and sending test email…';
+        busy=true;updateControls();status.textContent=environment.testEmail?'Publishing quote and sending test email…':'Publishing quote and sending customer email…';
         try{
             const result=await deliver({action:'SEND',expectedRevision:revision});
             if(!active())return;
@@ -188,6 +190,6 @@ export function renderQuoteEditor(request, save, deliver, reload, active, replac
         }
     };
     const actions=make('div',null,'quote-actions');actions.append(saveBtn,sendBtn,refresh);if(replacing){const cancel=button('Cancel Revision','secondary');cancel.onclick=()=>{if(!busy&&confirm('Discard revised quote edits?'))reload();};actions.append(cancel);}
-    form.append(fields,totals,actions,status,make('small','Test mode: quote emails go only to the foundry owner. Payment is disabled.'));
+    form.append(fields,totals,actions,status,make('small',environment.testEmail?'Test mode: quote emails go only to the foundry owner. Payment is disabled.':'The saved customer will receive the quote. Payment remains disabled until release is available.'));
     section.append(form);calculate();updateControls();return section;
 }

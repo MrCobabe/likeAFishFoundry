@@ -1,9 +1,11 @@
+import {config as environment} from "./environment.js";
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 
 export function renderPaymentRelease(request,save,reload,active,dirty){
  const section=node('section',null,'custom-quote');
  section.append(node('h3','Pour completion & payment'));
  const paid=request.quote?.status==='PAID';
+ if(!paid&&(!environment.paymentRelease||request.paymentReleaseAvailable===false)){section.append(node('p','Online purchasing is paused. Payment release is unavailable.'));return section;}
  const release=request.paymentRelease;
  const enabled=release?.quoteRevision===request.quote?.revision&&!!release?.enabledAt&&!!release?.pourCompletedAt;
  if(paid){section.append(node('p','Paid — payment received.'));return section;}

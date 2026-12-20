@@ -1,3 +1,4 @@
+import {config as environment,signedS3,uuid} from "./environment.js";
 const MAX_PHOTOS=30, MAX_BYTES=1024*1024;
 const stages=[
     ['PLANNING','Planning'],['MODELS_PRINTED','Models printed'],
@@ -9,13 +10,8 @@ const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.
 const button=(label,cls='secondary')=>{const b=make('button',label,cls);b.type='button';return b;};
 function dateLabel(v){return v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString():'—';}
 function safePhotoUrl(value,requestId,photoId){
-    try{
-        const u=new URL(value),bucket='like-a-fish-foundry-stl-uploads';
-        if(u.protocol!=='https:'||u.port||u.username||u.password)return null;
-        const key=`/development/progress/${requestId}/${photoId}.jpg`;
-        return ([bucket+'.s3.us-east-2.amazonaws.com',bucket+'.s3.amazonaws.com'].includes(u.hostname)&&u.pathname===key)||
-            (['s3.us-east-2.amazonaws.com','s3.amazonaws.com'].includes(u.hostname)&&u.pathname==='/'+bucket+key)?u.href:null;
-    }catch{return null;}
+ if(!uuid.test(requestId)||!uuid.test(photoId))return null;
+ return signedS3(value,environment.fileBucket,["/"+environment.storagePrefix+"/progress/"+requestId+"/"+photoId+".jpg"]);
 }
 const toBlob=(canvas,quality)=>new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
 const dataUrl=blob=>new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=()=>reject(Error('Unable to read photo.'));f.readAsDataURL(blob);});
@@ -45,9 +41,9 @@ export async function compressProgressPhoto(file) {
 export function renderProgressEditor(request,upload,publish,reload,active,preview){
     const section=make('section',null,'custom-quote custom-progress');
     section.append(make('h3','Production progress'));
-    const approved=request.quote?.status==='PAID'||['ACCEPTED','LEGACY_RELEASED'].includes(request.approval?.status);
+    const approved=request.quote?.status==='PAID'||request.approval?.status==='ACCEPTED'||(environment.testEmail&&request.approval?.status==='LEGACY_RELEASED');
     if(!approved){section.append(make('p','Waiting for customer quote approval before production can begin.'));return section;}
-    const eligible=['OFFERED','PAID'].includes(request.quote?.status)&&['NEW','QUOTED','AWAITING_PAYMENT','PAID','IN_PRODUCTION','COMPLETED','SHIPPED'].includes(request.status)&&request.quoteEmail?.status!=='SENDING';
+    const eligible=!request.archivedAt&&['OFFERED','PAID'].includes(request.quote?.status)&&['NEW','QUOTED','AWAITING_PAYMENT','PAID','IN_PRODUCTION','COMPLETED','SHIPPED'].includes(request.status)&&request.quoteEmail?.status!=='SENDING';
     if(!eligible){section.append(make('p','Production updates become available after the quote is offered and email processing is complete.'));return section;}
     const current=request.projectProgress;
     const photos=(current?.photos||[]).map(p=>({photoId:p.photoId,caption:p.caption||'',url:safePhotoUrl(p.url,request.requestId,p.photoId)}));
