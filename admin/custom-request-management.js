@@ -14,7 +14,7 @@ export function renderRequestManagement(r,save,done,reload,active,dirty){
    for(const item of buttons)item.disabled=true;
    msg.textContent='Saving…';
    try{const result=await save({action,expectedRevision:r.revision,...(confirmation?{confirmation:r.requestId}:{})});if(active())done(result);}
-   catch(e){if(active()){msg.textContent='Could not confirm change. Reload the request before trying again.';}}
+   catch(e){if(active()){msg.textContent=(e.status===409?e.message+' ':'Could not confirm change. ')+'Reload the request before trying again.';}}
   };
   actions.append(b);return b;
  }

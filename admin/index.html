@@ -7,14 +7,13 @@
           content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
 
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com; connect-src https://x50biutc3m.execute-api.us-east-2.amazonaws.com https://cognito-idp.us-east-2.amazonaws.com https://us-east-24t766lukr.auth.us-east-2.amazoncognito.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-catalog-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-catalog-891377401503/; connect-src https://x50biutc3m.execute-api.us-east-2.amazonaws.com https://cognito-idp.us-east-2.amazonaws.com https://us-east-24t766lukr.auth.us-east-2.amazoncognito.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; frame-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
     <meta name="referrer" content="no-referrer">
     <title>Administration | Like a Fish Foundry</title>
 
-    <link rel="stylesheet" href="admin.css?v=quote-approval-1">
-    <link rel="stylesheet" href="production-financial.css?v=1">
-    <link rel="stylesheet" href="production-orders.css?v=1">
-    <link rel="stylesheet" href="production-custom-read.css?v=4">
+    <link rel="stylesheet" href="admin.css?v=shared-admin-1">
+    <link rel="stylesheet" href="financial.css?v=shared-1">
+    <link rel="stylesheet" href="orders.css?v=shared-1">
 </head>
 <body>
 
@@ -88,10 +87,10 @@
   <p id="financial-message" role="status"></p>
   <div id="financial-content" hidden>
     <div class="financial-summary">
-      <div>Annual revenue<strong id="financial-total">â€”</strong></div>
-      <div><span id="financial-limit-label">Remaining until threshold</span><strong id="financial-remaining">â€”</strong></div>
-      <div>Recorded sales<strong id="financial-count">â€”</strong></div>
-      <div>Recorded sales tax<strong id="financial-tax">â€”</strong></div>
+      <div>Annual revenue<strong id="financial-total">—</strong></div>
+      <div><span id="financial-limit-label">Remaining until threshold</span><strong id="financial-remaining">—</strong></div>
+      <div>Recorded sales<strong id="financial-count">—</strong></div>
+      <div>Recorded sales tax<strong id="financial-tax">—</strong></div>
     </div>
     <div class="financial-progress-track" role="progressbar" aria-label="Annual revenue threshold" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0" id="financial-progress"><div id="financial-progress-fill"></div></div>
     <div class="financial-progress-label"><span id="financial-percent">0%</span><span id="financial-threshold">$5,000</span></div>
@@ -141,7 +140,7 @@
       <div class="table-container"><table class="products-table"><thead><tr><th>Order</th><th>Customer</th><th>Paid</th><th>Fulfillment</th><th></th></tr></thead><tbody id="orders-body"></tbody></table></div>
     </div>
     <div id="orders-detail" hidden>
-      <button id="orders-back" type="button" class="secondary">â† Back to orders</button>
+      <button id="orders-back" type="button" class="secondary">← Back to orders</button>
       <h3 id="orders-reference"></h3><p id="orders-description"></p>
       <div class="orders-detail-grid">
         <div class="orders-card"><h3>Purchased castings</h3><div id="orders-items"></div><dl id="orders-costs" class="orders-costs"></dl></div>
@@ -161,48 +160,10 @@
 </section>
 
         <section id="custom-panel" class="panel" hidden>
-  <div class="products-heading">
-    <div><span class="eyebrow">CUSTOM WORK</span><h2>Custom castings</h2></div>
-    <div class="heading-actions"><button id="custom-refresh" type="button" class="secondary">Refresh</button><button id="custom-close" type="button" class="secondary">Back to dashboard</button></div>
-  </div>
-  <p id="custom-message" role="status" aria-live="polite"></p>
-  <div id="custom-content" hidden>
-    <div id="custom-list-view">
-      <div class="orders-summary"><div>Requests<strong id="custom-count">0</strong></div><div>New requests<strong id="custom-new">0</strong></div></div>
-      <div class="orders-toolbar"><input id="custom-search" type="search" placeholder="Search customer, reference or component..." aria-label="Search requests"></div>
-      <div class="table-container"><table class="products-table"><thead><tr><th>Received</th><th>Customer</th><th>Components</th><th>Quantity</th><th>Status</th><th></th></tr></thead><tbody id="custom-body"></tbody></table></div>
-    </div>
-    <div id="custom-detail" hidden>
-      <button id="custom-back" type="button" class="secondary">â† Back to requests</button>
-      <h3 id="custom-reference"></h3><p id="custom-status"></p>
-      <div class="orders-detail-grid">
-        <div class="orders-card"><h3>Model components</h3><div id="custom-files" class="custom-files-grid"></div></div>
-        <div class="orders-card"><h3>Customer and request</h3><p id="custom-customer"></p><p id="custom-quantity"></p><h4>Instructions</h4><p id="custom-instructions" class="custom-instructions"></p><p id="custom-notification"></p></div><section id="custom-quote-section" class="orders-card custom-quote-card">
-  <h3>Customer quote</h3><p id="custom-quote-status"></p><div id="custom-quote-meta"></div><div id="custom-quote-actions"></div><div id="custom-private-link"></div>
-  <form id="custom-quote-form" hidden>
-    <fieldset id="custom-quote-fields">
-      <label for="custom-quote-price">Price per casting ($)</label><input id="custom-quote-price" inputmode="decimal" required>
-      <label for="custom-quote-quantity">Quantity</label><input id="custom-quote-quantity" type="number" min="1" max="1000" required>
-      <label for="custom-quote-shipping">Shipping ($)</label><input id="custom-quote-shipping" inputmode="decimal" required>
-      <div class="custom-quote-dimensions">
-        <div><label for="custom-quote-width">Width (in)</label><input id="custom-quote-width" type="number" step="any" min="0.001" required></div>
-        <div><label for="custom-quote-height">Height (in)</label><input id="custom-quote-height" type="number" step="any" min="0.001" required></div>
-        <div><label for="custom-quote-depth">Depth (in)</label><input id="custom-quote-depth" type="number" step="any" min="0.001" required></div>
-      </div>
-      <label for="custom-quote-turnaround">Estimated turnaround</label><input id="custom-quote-turnaround" maxlength="250" required placeholder="e.g. 3–4 weeks">
-      <label for="custom-quote-notes">Notes for customer</label><textarea id="custom-quote-notes" maxlength="5000" rows="4"></textarea>
-      <p>Draft total: <strong id="custom-quote-total">—</strong></p>
-      <p class="custom-quote-note">Draft only. No payment or email is sent. Sales tax is not calculated in this draft.</p>
-      <button type="submit">Save draft quote</button>
-    </fieldset>
-  </form>
-</section>
-
-      </div>
-    </div>
-  </div>
-</section>
-
+<div class="products-heading"><div><span class="eyebrow">CUSTOM WORK</span><h2>Custom castings</h2></div><div class="heading-actions"><button id="custom-refresh" class="secondary">Refresh</button><button id="custom-close" class="secondary">Back to dashboard</button></div></div>
+<p id="custom-message" role="status"></p>
+<div id="custom-list-view"><div class="order-summary"><div>New requests<strong id="custom-new">—</strong></div><div>Awaiting approval<strong id="custom-awaiting">—</strong></div><div>Approved / in production<strong id="custom-production">—</strong></div><div>Completed<strong id="custom-completed">—</strong></div></div>
+<div class="catalog-tools"><input id="custom-search" type="search" placeholder="Search customer, file or reference…" aria-label="Search requests"><select id="custom-filter" aria-label="Request status"><option value="all">Active requests</option><option value="NEW">New requests</option><option value="AWAITING_APPROVAL">Awaiting approval</option><option value="ACCEPTED">Accepted quotes</option><option value="DECLINED">Declined quotes</option><option value="PAID">Paid</option><option value="CANCELLED">Cancelled</option><option value="archived">Archived projects</option></select></div><div id="custom-list"></div></div><div id="custom-detail" hidden></div></section>
         <section id="products-panel" class="panel" hidden>
             <div class="products-heading">
                 <div>
@@ -223,12 +184,12 @@
             </div>
 
             <div class="catalog-summary">
-                <div>Active catalog<strong id="total-count">â€”</strong></div>
-                <div>Available<strong id="available-count">â€”</strong></div>
-                <div>Reserved<strong id="reserved-count">â€”</strong></div>
-                <div>Sold<strong id="sold-count">â€”</strong></div>
-                <div>Unavailable<strong id="unavailable-count">â€”</strong></div>
-                <div>Archived<strong id="archived-count">â€”</strong></div>
+                <div>Active catalog<strong id="total-count">—</strong></div>
+                <div>Available<strong id="available-count">—</strong></div>
+                <div>Reserved<strong id="reserved-count">—</strong></div>
+                <div>Sold<strong id="sold-count">—</strong></div>
+                <div>Unavailable<strong id="unavailable-count">—</strong></div>
+                <div>Archived<strong id="archived-count">—</strong></div>
             </div>
             <div class="catalog-tools">
                 <input id="product-search" type="search" placeholder="Search products..." aria-label="Search products" disabled>
@@ -276,7 +237,7 @@
                 <div>
                     <button id="back-to-products"
                             class="secondary">
-                        â† Back to products
+                        ← Back to products
                     </button>
 
                     <h2 id="editor-heading">New product</h2>
@@ -442,7 +403,7 @@
         </section>
 
         <div class="notice" id="development-notice">
-            Production inventory — changes affect the real storefront. Online payments and customer submissions remain paused.
+            <span id="environment-notice">Environment loading…</span>
         </div>
 
     </section>
@@ -454,7 +415,8 @@
     <img id="photo-full" alt="Full-size product photograph">
 </dialog>
 
-<script type="module" src="production-admin.bundle.js?v=production-quote-delivery-1"></script>
+<dialog id="custom-preview"><h3 id="custom-preview-title"></h3><button id="custom-preview-close" class="secondary">Close preview</button><img id="custom-preview-image" alt="Bronze model preview" referrerpolicy="no-referrer"></dialog>
+<script type="module" src="admin.bundle.js?v=shared-admin-1"></script>
 
 </body>
 </html>

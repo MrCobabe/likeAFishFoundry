@@ -910,3 +910,5 @@ button.danger:hover:not(:disabled) {
 .custom-state.approval-accepted{color:#91bd8b}
 .custom-state.approval-declined{color:#df928a}
 .approval-warning{color:var(--bronze)}
+
+#custom-panel .custom-quote input[readonly]{width:100%;box-sizing:border-box;overflow-wrap:anywhere;margin:8px 0;}

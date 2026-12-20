@@ -1,12 +1,13 @@
 
 import { UserManager, WebStorageStateStore } from "oidc-client-ts";
 
+import {config as environment} from "./environment.js";
 const origin = window.location.origin;
 
 const config = {
     authority: "https://cognito-idp.us-east-2.amazonaws.com/us-east-2_4t766Lukr",
 
-    client_id: "29v58m18rjk8v9m7de9rdcf7g9",
+    client_id: environment.clientId,
 
     redirect_uri: `${origin}/admin/`,
     post_logout_redirect_uri: `${origin}/`,

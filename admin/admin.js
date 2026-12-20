@@ -1,4 +1,7 @@
-import { setupCustomRequests, clearCustomRequests } from "./custom-requests.js";
+import {setupCustomRequests,clearCustomRequests} from "./custom-requests.js";
+import {config as environment} from "./environment.js";
+import { setupOrders } from "./orders.js";
+import { setupFinancials } from "./financial.js";
 
 import {
     initializeAuth,
@@ -8,9 +11,10 @@ import {
 } from "./auth.js";
 
 const element = id => document.getElementById(id);
+element("environment-notice").textContent=environment.testEmail?"Development inventory — changes affect only the development catalog.":"Production inventory — changes affect the real storefront. Online payments and public submissions remain paused.";
 
 const ADMIN_PRODUCTS_ENDPOINT =
-    "https://suoyz1vzm5.execute-api.us-east-2.amazonaws.com/admin/products";
+    environment.adminApi + "/admin/products";
 
 let catalog = [];
 let requestVersion = 0;
@@ -248,14 +252,10 @@ element("retry-button").addEventListener("click", async () => {
 
 onSessionExpired(() => {
     clearCustomRequests();
-    element("custom-panel").hidden = true;
-    clearFinancials();
-    element("financial-panel").hidden = true;
+    element("custom-panel").hidden=true;
 
     element("user-email").textContent = "";
 
-    clearOrders();
-    element("orders-panel").hidden = true;
     requestVersion++;
     settingsVersion++;
     element("settings-panel").hidden = true;
@@ -343,7 +343,7 @@ function openEditor(product = null) {
         product?.title ?? "";
 
     element("editor-description").value =
-        product?.description ?? "";
+        product ? (product.description ?? "") : "This miniature was 3D printed, then cast in silicon bronze using the lost wax method. It has retained its detail, and the weight adds a whole different feel to playing. Made of sturdy silicon bronze, it is built to last beyond the lifetime of your in-game character. I can make different custom miniatures as well; feel free to reach out.\n\nFile from dmstash.com";
 
     element("editor-category").value =
         product?.category ?? "miniatures";
@@ -352,9 +352,9 @@ function openEditor(product = null) {
         ? product.price?.value
         : product?.price;
 
-    element("editor-price").value = price ?? "";
-    element("weight-lbs").value = product?.weightOz == null ? "" : Math.floor(product.weightOz/16);
-    element("weight-oz").value = product?.weightOz == null ? "" : product.weightOz%16;
+    element("editor-price").value = product ? (price ?? "") : "50.00";
+    element("weight-lbs").value = !product ? 0 : product.weightOz == null ? "" : Math.floor(product.weightOz/16);
+    element("weight-oz").value = !product ? 4 : product.weightOz == null ? "" : product.weightOz%16;
     element("shipping-override").value = product?.shippingOverrideCents == null ? "" : (product.shippingOverrideCents/100).toFixed(2);
 
     const productAvailability = product
@@ -604,7 +604,7 @@ async function deleteProduct() {
 
     const confirmed = window.confirm(
         `Permanently remove "${editingProduct.title}" ` +
-        "from the development catalog?"
+        "from the " + environment.name + " catalog?"
     );
 
     if (!confirmed) return;
@@ -842,368 +842,8 @@ element("rate-add").onclick=()=>{if(element("rate-rows").children.length<30)addR
 element("settings-form").addEventListener("input",previewShipping);
 element("settings-form").onsubmit=async e=>{e.preventDefault();if(settingsBusy||settingsOriginal===null)return;const s=shippingData();if(!validShipping(s)){element("settings-message").textContent="Use valid, unique weight brackets and nonnegative charges.";return;}const v=settingsVersion;settingsLock(true);try{const result=await settingsRequest("PUT",{...s,revision:settingsRevision});if(v!==settingsVersion)return;settingsRevision=result.revision??null;settingsOriginal=JSON.stringify(s);element("settings-message").textContent="Shipping settings saved.";}catch(e){if(v===settingsVersion)element("settings-message").textContent=e.message;}finally{settingsLock(false);}};
 // Order management — separate from catalog editing.
-const ordersEndpoint = ADMIN_PRODUCTS_ENDPOINT.replace(/products$/, "orders");
-let orders = [], orderVersion = 0, selectedOrder = null, orderBusy = false;
-const orderMoney = cents => Number.isSafeInteger(cents) ? new Intl.NumberFormat("en-US", {style:"currency",currency:"USD"}).format(cents/100) : "—";
-const orderDate = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : "—";
-const orderState = o => o.fulfillmentStatus === "SHIPPED" ? "Shipped" : o.fulfillmentStatus === "UNFULFILLED" ? "Awaiting shipment" : String(o.fulfillmentStatus ?? "Unknown");
-function orderNode(tag, text, cls) { const n=document.createElement(tag); n.textContent=text; if(cls)n.className=cls; return n; }
-async function orderRequest(method, suffix="", data=null) {
- const user=await initializeAuth(); if(!user||user.expired||!user.access_token) throw Error("Please sign in again.");
- const r=await fetch(ordersEndpoint+suffix,{method,cache:"no-store",headers:{Authorization:`Bearer ${user.access_token}`,Accept:"application/json",...(data?{"Content-Type":"application/json"}:{})},...(data?{body:JSON.stringify(data)}:{})});
- const result=await r.json().catch(()=>null); if(!r.ok) throw Error(r.status===401||r.status===403?"Access denied. Sign in again.":result?.error||result?.message||`Orders API: HTTP ${r.status}`); return result;
-}
-function clearOrders(){orderVersion++;orders=[];selectedOrder=null;element("orders-list").replaceChildren();element("order-items").replaceChildren();element("order-totals").replaceChildren();for(const id of ["order-title","order-state","order-customer","order-address","order-shipped-date","order-email-state","email-action-message","order-detail-message","orders-message"])element(id).textContent="";element("order-shipment-form").reset();element("order-track-link").hidden=true;element("order-track-link").removeAttribute("href");element("order-detail").hidden=true;for(const id of ["orders-awaiting","orders-shipped","orders-count","orders-total"])element(id).textContent="—";}
-function renderOrders(){
- const q=element("orders-search").value.trim().toLowerCase(), f=element("orders-filter").value;
- element("orders-awaiting").textContent=orders.filter(o=>o.fulfillmentStatus==="UNFULFILLED").length;
- element("orders-shipped").textContent=orders.filter(o=>o.fulfillmentStatus==="SHIPPED").length;
- element("orders-count").textContent=orders.length;
- element("orders-total").textContent=orderMoney(orders.filter(o=>o.status==="PAID").reduce((s,o)=>s+o.totalCents,0));
- const visible=orders.filter(o=>(f==="all"||o.fulfillmentStatus===f)&&[o.orderId,o.customer?.name,o.customer?.email,...(o.items??[]).map(i=>i.title)].join(" ").toLowerCase().includes(q));
- const list=element("orders-list");list.replaceChildren();
- for(const o of visible){const b=orderNode("button","","order-row secondary");b.type="button";const info=orderNode("span","","order-row-info");info.append(orderNode("strong",`#${o.orderId.slice(0,8).toUpperCase()} · ${o.customer?.name??"Customer"}`),orderNode("small",`${orderDate(o.createdAt)} · ${(o.items??[]).map(i=>i.title).join(", ")}`));b.append(info,orderNode("span",orderState(o),`availability ${o.fulfillmentStatus==="SHIPPED"?"available":"reserved"}`),orderNode("strong",orderMoney(o.totalCents)));b.onclick=()=>openOrder(o.orderId);list.append(b);}
- element("orders-message").textContent=`${visible.length} of ${orders.length} orders shown.`;
-}
-function orderListMode(){selectedOrder=null;element("order-detail").hidden=true;element("order-items").replaceChildren();element("orders-list").hidden=false;element("orders-search").disabled=false;element("orders-filter").disabled=false;}
-async function loadOrders(){if(orderBusy)return;clearOrders();orderListMode();const v=orderVersion;element("orders-refresh").disabled=true;element("orders-message").textContent="Loading orders…";try{const r=await orderRequest("GET");if(v!==orderVersion)return;if(!Array.isArray(r?.orders))throw Error("Unexpected order response.");orders=r.orders;renderOrders();}catch(e){if(v===orderVersion)element("orders-message").textContent=e.message;}finally{if(v===orderVersion)element("orders-refresh").disabled=false;}}
-function addressText(o){const a=o.shippingDetails?.address;if(!a)return "";return [o.shippingDetails.name,a.line1,a.line2,[a.city,a.state,a.postal_code].filter(Boolean).join(" "),a.country].filter(Boolean).join("\n");}
-function renderOrderDetail(o){selectedOrder=o;element("order-title").textContent=`Order #${o.orderId.toUpperCase()}`;element("order-state").textContent=`${o.status} · ${orderState(o)} · ${orderDate(o.createdAt)}`;element("order-customer").textContent=[o.customer?.name,o.customer?.email,o.customer?.phone].filter(Boolean).join(" · ");element("order-address").textContent=addressText(o)||"No shipping address recorded";element("order-copy").disabled=!addressText(o);const totals=element("order-totals");totals.replaceChildren();for(const [label,value] of [["Subtotal",o.subtotalCents],["Shipping",o.shippingCents],["Tax",o.taxCents],["Total paid",o.totalCents]])totals.append(orderNode("dt",label),orderNode("dd",orderMoney(value)));element("order-carrier").value=o.shipment?.carrier??"USPS";element("order-tracking").value=o.shipment?.trackingNumber??"";element("order-shipped-date").textContent=o.shipment?.shippedAt?`Shipped ${orderDate(o.shipment.shippedAt)}`:"Not yet shipped";element("order-save").textContent=o.fulfillmentStatus==="SHIPPED"?"Save tracking correction":"Mark as shipped";element("order-shipment-form").hidden=o.status!=="PAID"||!["SHIPPED","UNFULFILLED"].includes(o.fulfillmentStatus);renderNotifications(o);const link=element("order-track-link");const bases={USPS:"https://tools.usps.com/go/TrackConfirmAction?tLabels=",UPS:"https://www.ups.com/track?tracknum=",FedEx:"https://www.fedex.com/fedextrack/?trknbr="};const base=bases[o.shipment?.carrier];link.hidden=!(base&&o.shipment?.trackingNumber);if(!link.hidden)link.href=base+encodeURIComponent(o.shipment.trackingNumber);else link.removeAttribute("href");}
-async function openOrder(id){if(orderBusy)return;const v=++orderVersion;selectedOrder=null;element("orders-list").hidden=true;element("orders-search").disabled=true;element("orders-filter").disabled=true;element("orders-message").textContent="Loading order…";element("order-detail").hidden=true;try{const o=await orderRequest("GET",`/${encodeURIComponent(id)}`);if(v!==orderVersion)return;renderOrderDetail(o);element("order-detail").hidden=false;element("orders-message").textContent="";element("order-detail-message").textContent="";element("email-action-message").textContent="";const items=element("order-items");items.replaceChildren();for(const i of o.items??[]){const card=orderNode("div","","order-item");card.append(orderNode("strong",i.title??"Casting"),orderNode("small",`${orderMoney(i.priceCents)} · ${i.weightOz??"—"} oz`));const gallery=orderNode("div","","order-photos");card.append(gallery);items.append(card);productRequest("GET",i.id,null,"/images").then(r=>{if(v!==orderVersion)return;for(const p of r.images??[]){if(!p.previewUrl)continue;const b=orderNode("button","","photo-preview");b.type="button";const img=document.createElement("img");img.src=p.previewUrl;img.alt=i.title??"Casting photograph";img.loading="lazy";b.append(img);b.onclick=()=>{element("photo-full").src=p.previewUrl;element("photo-dialog").showModal();};gallery.append(b);}if(!gallery.children.length)gallery.textContent="No saved photographs.";}).catch(()=>{if(v===orderVersion)gallery.textContent="Photographs unavailable.";});}}catch(e){if(v===orderVersion){orderListMode();element("orders-message").textContent=e.message;}}}
-element("orders-open").onclick=()=>{requestVersion++;element("products-panel").hidden=true;element("dashboard-cards").hidden=true;element("orders-panel").hidden=false;loadOrders();};
-element("orders-close").onclick=()=>{if(orderBusy)return;clearOrders();element("orders-panel").hidden=true;element("dashboard-cards").hidden=false;};
-element("orders-refresh").onclick=loadOrders;
-element("order-back").onclick=()=>{if(!orderBusy)loadOrders();};
-element("orders-search").oninput=renderOrders;element("orders-filter").onchange=renderOrders;
-element("order-copy").onclick=async()=>{try{await navigator.clipboard.writeText(addressText(selectedOrder));element("order-detail-message").textContent="Shipping address copied.";}catch{element("order-detail-message").textContent="Copy unavailable. Select the address manually.";}};
-element("order-shipment-form").onsubmit=async e=>{e.preventDefault();if(orderBusy||!selectedOrder)return;const carrier=element("order-carrier").value,trackingNumber=element("order-tracking").value.trim();if(!/^[A-Za-z0-9 -]{1,100}$/.test(trackingNumber)||!/[A-Za-z0-9]/.test(trackingNumber)){element("order-detail-message").textContent="Enter a valid tracking number.";return;}if(!confirm(selectedOrder.fulfillmentStatus==="SHIPPED"?"Save this tracking correction?":"Mark this paid order as shipped?"))return;const v=orderVersion,id=selectedOrder.orderId;orderBusy=true;const controls=["order-carrier","order-tracking","order-save","order-back","orders-close","orders-refresh","logout-button"];controls.forEach(id=>element(id).disabled=true);renderNotifications(selectedOrder);try{const o=await orderRequest("PUT",`/${encodeURIComponent(id)}/shipment`,{carrier,trackingNumber});if(v!==orderVersion)return;orders=orders.map(x=>x.orderId===id?o:x);renderOrders();renderOrderDetail(o);element("orders-message").textContent="";element("order-detail-message").textContent=`Shipment saved. Shipping email: ${o.shipmentEmailStatus ?? "PENDING"}.`;}catch(e){if(v===orderVersion)element("order-detail-message").textContent=e.message+" Refresh before retrying.";}finally{orderBusy=false;controls.forEach(id=>element(id).disabled=false);if(selectedOrder)renderNotifications(selectedOrder);}};
 
-
-function renderNotifications(o) {
-    const panel = element("order-email-state");
-    panel.replaceChildren();
-    for (const [kind, label] of [["confirmation", "Order confirmation"], ["shipment", "Shipping confirmation"]]) {
-        const eligible = o.status === "PAID" && (kind !== "shipment" || (o.fulfillmentStatus === "SHIPPED" && o.shipment?.updatedAt));
-        const state = eligible ? (o[`${kind}EmailStatus`] ?? "PENDING") : "NOT_APPLICABLE";
-        const started = Date.parse(o[`${kind}EmailStartedAt`] ?? "");
-        const stale = state === "SENDING" && (!Number.isFinite(started) || Date.now() - started >= 120000);
-        const labels = {SENT:"Sent", PENDING:"Pending", FAILED:"Failed", SENDING:"Sending", UNCERTAIN:"Review required", NOT_APPLICABLE:"Not applicable"};
-        const row = orderNode("div", "", "notification-row");
-        const head = orderNode("div", "", "notification-head");
-        head.append(orderNode("strong", label), orderNode("span", labels[state] ?? "Unknown", `notification-status state-${Object.hasOwn(labels,state) ? state.toLowerCase() : "unknown"}`));
-        row.append(head);
-        const notes = {SENT:"Accepted by Amazon SES.", PENDING:"Waiting to be sent.", FAILED:"Retry is subject to server safety checks.", SENDING:stale?"Interrupted attempt: check status before taking action.":"An attempt is in progress. Refresh to check its status.", UNCERTAIN:"Delivery is uncertain. Review before contacting the customer; automatic resend is blocked.", NOT_APPLICABLE:kind==="shipment"?"Available after a paid order ships.":"Only paid orders are eligible."};
-        row.append(orderNode("p", notes[state] ?? "Refresh and review this status."));
-        if (o[`${kind}EmailSentAt`]) row.append(orderNode("small", `Accepted: ${orderDate(o[`${kind}EmailSentAt`])}`));
-        if (o[`${kind}EmailError`]) row.append(orderNode("small", `Error: ${o[`${kind}EmailError`]}`));
-        if (eligible && (["PENDING","FAILED","SENDING"].includes(state))) {
-            const b = orderNode("button", state === "PENDING" ? "Send email" : state === "FAILED" ? "Retry email" : stale ? "Review interrupted attempt" : "Check status", "secondary");
-            b.type = "button"; b.disabled = orderBusy;
-            b.onclick = () => manageOrderEmail(kind, stale ? "STALE_SENDING" : state);
-            row.append(b);
-        }
-        panel.append(row);
-    }
-}
-async function manageOrderEmail(kind, state) {
-    if (orderBusy || !selectedOrder) return;
-    if (state !== "SENDING" && !confirm(state === "STALE_SENDING" ? "Review this interrupted attempt? If its status has since changed to pending or failed, this action may send a test email." : "Send this development email to the test inbox?")) return;
-    // Preserve unsaved tracking edits rather than silently replacing them.
-    if (element("order-carrier").value !== (selectedOrder.shipment?.carrier ?? "USPS") || element("order-tracking").value !== (selectedOrder.shipment?.trackingNumber ?? "")) {
-        element("email-action-message").textContent = "Save or discard tracking edits before managing emails."; return;
-    }
-    const v = orderVersion, id = selectedOrder.orderId;
-    const controls = ["order-carrier","order-tracking","order-save","order-back","orders-close","orders-refresh","logout-button"];
-    orderBusy = true; controls.forEach(k => element(k).disabled = true); renderNotifications(selectedOrder);
-    element("email-action-message").textContent = "Checking email status…";
-    try {
-        // A status check uses GET first; never send a pending or failed email from a check-only action.
-        let result;
-        if (state === "SENDING") {
-            const fresh = await orderRequest("GET", `/${encodeURIComponent(id)}`);
-            if (v !== orderVersion) return;
-            // The retry endpoint can claim a newly failed attempt, so do not invoke it from a check-only action.
-            result = {order:fresh, outcome:fresh[`${kind}EmailStatus`]};
-        } else {
-            result = await orderRequest("POST", `/${encodeURIComponent(id)}/emails/${kind}/retry`, {});
-        }
-        if (v !== orderVersion) return;
-        if (result?.order?.orderId !== id) throw Error("Unexpected order response.");
-        orders = orders.map(x => x.orderId === id ? result.order : x);
-        renderOrders(); renderOrderDetail(result.order);
-        element("orders-message").textContent = "";
-        const messages = {SENT:"Email accepted by SES.", FAILED:"Email rejected. Review the error before retrying.", UNCERTAIN:"Delivery uncertain; no automatic resend.", REVIEW_REQUIRED:"Manual review required; no resend performed.", ALREADY_SENDING:"An attempt is already in progress.", CLAIM_CONFLICT:"Another request changed this email. Review the refreshed status.", STALE_REVISION:"Shipment changed. Review the refreshed order.", SENDING:"Still marked sending. If interrupted, review the attempt before resending."};
-        element("email-action-message").textContent = messages[result.outcome] ?? `Current outcome: ${result.outcome ?? "Unknown"}.`;
-    } catch(e) {
-        if(v === orderVersion) element("email-action-message").textContent = e.message + " Refresh the order before retrying.";
-    } finally {
-        orderBusy = false; controls.forEach(k => element(k).disabled = false); if(selectedOrder) renderNotifications(selectedOrder);
-    }
-}
-
-
-// Financial dashboard
-
-const financialEndpoint = ADMIN_PRODUCTS_ENDPOINT.replace(
-    /products$/, "financial/summary"
-);
-
-const annualThreshold = 500000;
-let financialVersion = 0;
-
-const financialMonths = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-];
-
-const financialMoney = cents =>
-    new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD"
-    }).format(cents / 100);
-
-function financialCurrentYear() {
-    return Number(new Intl.DateTimeFormat("en-US", {
-        year: "numeric",
-        timeZone: "America/Boise"
-    }).format(new Date()));
-}
-
-function initializeFinancialYears() {
-    const select = element("financial-year");
-    const current = financialCurrentYear();
-
-    select.replaceChildren();
-
-    for (let year = current; year >= 2026; year--) {
-        const option = document.createElement("option");
-        option.value = String(year);
-        option.textContent = String(year);
-        select.append(option);
-    }
-
-    select.value = String(current);
-}
-
-function clearFinancials() {
-    financialVersion++;
-
-    element("financial-content").hidden = true;
-    element("financial-total").textContent = "—";
-    element("financial-remaining").textContent = "—";
-    element("financial-chart").replaceChildren();
-    element("financial-month-detail").textContent = "";
-    element("financial-message").textContent = "";
-    element("financial-percent").textContent = "0%";
-
-    const fill = element("financial-progress-fill");
-    fill.style.width = "0%";
-    fill.className = "";
-
-    const progress = element("financial-progress");
-    progress.setAttribute("aria-valuenow", "0");
-    progress.removeAttribute("aria-valuetext");
-
-    element("financial-refresh").disabled = false;
-}
-
-function renderFinancials(data, year) {
-    const validCents = value =>
-        Number.isSafeInteger(value) && value >= 0;
-
-    const total = data?.annual?.grossRevenueCents;
-
-    if (
-        data?.year !== year ||
-        data?.currency !== "USD" ||
-        !validCents(total) ||
-        !Array.isArray(data.months) ||
-        data.months.length !== 12
-    ) {
-        throw Error("Unexpected financial summary.");
-    }
-
-    const monthly = Array.from({length: 12}, (_, index) => {
-        const matches = data.months.filter(
-            m => m.month === index + 1
-        );
-
-        if (
-            matches.length !== 1 ||
-            !validCents(matches[0].grossRevenueCents)
-        ) {
-            throw Error("Invalid monthly revenue data.");
-        }
-
-        return matches[0].grossRevenueCents;
-    });
-
-    if (monthly.reduce((sum, value) => sum + value, 0) !== total) {
-        throw Error("Monthly and annual totals do not match.");
-    }
-
-    const remaining = Math.max(0, annualThreshold - total);
-    const percent = total / annualThreshold * 100;
-
-    element("financial-total").textContent =
-        financialMoney(total);
-
-    element("financial-remaining").textContent =
-        financialMoney(remaining);
-
-    element("financial-percent").textContent =
-        `${percent.toFixed(2)}% reached`;
-
-    const fill = element("financial-progress-fill");
-
-    fill.style.width = `${Math.min(100, percent)}%`;
-
-    fill.className =
-        total >= 500000 ? "limit-reached" :
-        total >= 450000 ? "near-limit" :
-        total >= 400000 ? "warning" : "";
-
-    element("financial-progress").setAttribute(
-        "aria-valuenow",
-        String(Math.min(total, annualThreshold) / 100)
-    );
-
-    element("financial-progress").setAttribute(
-        "aria-valuetext",
-        `${financialMoney(total)} of $5,000`
-    );
-
-    const chart = element("financial-chart");
-    chart.replaceChildren();
-
-    const maximum = Math.max(1, ...monthly);
-
-    monthly.forEach((amount, index) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "financial-month";
-
-        const description =
-            `${financialMonths[index]} ${year}: ${financialMoney(amount)}`;
-
-        button.title = description;
-        button.setAttribute("aria-label", description);
-
-        const area = document.createElement("span");
-        area.className = "financial-bar-area";
-
-        const bar = document.createElement("span");
-        bar.className = "financial-bar";
-        bar.style.height = `${amount / maximum * 100}%`;
-
-        area.append(bar);
-
-        const label = document.createElement("span");
-        label.textContent = financialMonths[index];
-
-        button.append(area, label);
-
-        const showAmount = () => {
-            element("financial-month-detail").textContent =
-                description;
-        };
-
-        button.addEventListener("click", showAmount);
-        button.addEventListener("focus", showAmount);
-        button.addEventListener("mouseenter", showAmount);
-
-        chart.append(button);
-    });
-
-    element("financial-month-detail").textContent =
-        "Select a month to view its revenue.";
-
-    element("financial-content").hidden = false;
-}
-
-async function loadFinancials() {
-    clearFinancials();
-
-    const version = financialVersion;
-    const year = Number(element("financial-year").value);
-    const message = element("financial-message");
-
-    const active = () =>
-        version === financialVersion &&
-        !element("financial-panel").hidden &&
-        !element("dashboard").hidden;
-
-    element("financial-refresh").disabled = true;
-    message.textContent = "Loading financial overview…";
-
-    try {
-        const user = await initializeAuth();
-
-        if (!active()) return;
-
-        if (!user || user.expired || !user.access_token) {
-            throw Error("Your session has expired. Please sign in again.");
-        }
-
-        const response = await fetch(
-            `${financialEndpoint}?year=${encodeURIComponent(year)}`,
-            {
-                method: "GET",
-                cache: "no-store",
-                headers: {
-                    Authorization: `Bearer ${user.access_token}`,
-                    Accept: "application/json"
-                }
-            }
-        );
-
-        if (!active()) return;
-
-        if (response.status === 401 || response.status === 403) {
-            throw Error("Access denied. Please sign in again.");
-        }
-
-        if (!response.ok) {
-            throw Error(`Financial API: HTTP ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        if (!active()) return;
-
-        renderFinancials(data, year);
-        message.textContent = "";
-
-    } catch (error) {
-        if (active()) {
-            message.textContent = error.message;
-        }
-    } finally {
-        if (active()) {
-            element("financial-refresh").disabled = false;
-        }
-    }
-}
-
-element("financial-open").onclick = () => {
-    requestVersion++;
-
-    element("products-panel").hidden = true;
-    element("dashboard-cards").hidden = true;
-    element("financial-panel").hidden = false;
-
-    initializeFinancialYears();
-    loadFinancials();
-};
-
-element("financial-close").onclick = () => {
-    clearFinancials();
-    element("financial-panel").hidden = true;
-    element("dashboard-cards").hidden = false;
-};
-
-element("financial-refresh").onclick = loadFinancials;
-element("financial-year").onchange = loadFinancials;
-
+setupFinancials();
+setupOrders();
 setupCustomRequests();
 start();
