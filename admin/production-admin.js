@@ -1,3 +1,4 @@
+import { setupProductionOrders } from "./production-orders.js";
 import { setupProductionFinancials } from "./production-financial.js";
 
 import {
@@ -838,4 +839,5 @@ element("settings-form").onsubmit=async e=>{e.preventDefault();if(settingsBusy||
 // Order management — separate from catalog editing.
 
 setupProductionFinancials();
+setupProductionOrders();
 start();

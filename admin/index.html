@@ -13,6 +13,7 @@
 
     <link rel="stylesheet" href="admin.css?v=quote-approval-1">
     <link rel="stylesheet" href="production-financial.css?v=1">
+    <link rel="stylesheet" href="production-orders.css?v=1">
 </head>
 <body>
 
@@ -68,7 +69,7 @@
 
         <div class="dashboard-grid" id="dashboard-cards">
 <button type="button" class="panel dashboard-tile" id="manage-products-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9"/></svg><strong>Products</strong><small>Manage catalog and inventory</small></button>
-<button type="button" class="panel dashboard-tile" id="orders-open" disabled aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l2 14H3z M8 8V5a4 4 0 0 1 8 0v3"/></svg><strong>Orders</strong><small>Temporarily unavailable</small></button>
+<button type="button" class="panel dashboard-tile" id="orders-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l2 14H3z M8 8V5a4 4 0 0 1 8 0v3"/></svg><strong>Orders</strong><small>Manage paid orders and shipments</small></button>
 <button type="button" class="panel dashboard-tile" id="custom-open" disabled aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 7-4 4-7-7z M12 10L3 19l2 2 9-9"/></svg><strong>Custom castings</strong><small>Temporarily unavailable</small></button>
 <button type="button" class="panel dashboard-tile" id="financial-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18 M7 16v-4 M12 16V8 M17 16V4"/></svg><strong>Financials</strong><small>Revenue and external sales</small></button>
 <button type="button" class="panel dashboard-tile" id="settings-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6"/></svg><strong>Store settings</strong><small>Shipping and preferences</small></button>
@@ -118,6 +119,43 @@
       <p id="financial-form-message" role="status"></p>
     </form>
     <div class="table-container"><table class="products-table"><thead><tr><th>Date</th><th>Channel</th><th>Description</th><th>Revenue</th><th>Status</th><th>Actions</th></tr></thead><tbody id="financial-sales-body"></tbody></table></div>
+  </div>
+</section>
+
+        <section id="orders-panel" class="panel" hidden>
+  <div class="products-heading">
+    <div><span class="eyebrow">FULFILLMENT</span><h2>Orders</h2></div>
+    <div class="heading-actions"><button id="orders-refresh" type="button" class="secondary">Refresh</button><button id="orders-close" type="button" class="secondary">Back to dashboard</button></div>
+  </div>
+  <p id="orders-message" role="status" aria-live="polite"></p>
+  <div id="orders-content" hidden>
+    <div class="orders-summary">
+      <div>Awaiting shipment<strong id="orders-awaiting">0</strong></div>
+      <div>Shipped<strong id="orders-shipped">0</strong></div>
+      <div>Total orders<strong id="orders-total">0</strong></div>
+      <div>Gross paid total<strong id="orders-paid">$0.00</strong></div>
+    </div>
+    <div id="orders-list">
+      <div class="orders-toolbar"><input id="orders-search" type="search" placeholder="Search by order, customer or casting..." aria-label="Search orders"><select id="orders-filter" aria-label="Filter orders"><option value="all">All orders</option><option value="UNFULFILLED">Awaiting shipment</option><option value="SHIPPED">Shipped</option></select></div>
+      <div class="table-container"><table class="products-table"><thead><tr><th>Order</th><th>Customer</th><th>Paid</th><th>Fulfillment</th><th></th></tr></thead><tbody id="orders-body"></tbody></table></div>
+    </div>
+    <div id="orders-detail" hidden>
+      <button id="orders-back" type="button" class="secondary">← Back to orders</button>
+      <h3 id="orders-reference"></h3><p id="orders-description"></p>
+      <div class="orders-detail-grid">
+        <div class="orders-card"><h3>Purchased castings</h3><div id="orders-items"></div><dl id="orders-costs" class="orders-costs"></dl></div>
+        <div class="orders-card"><h3>Customer and shipping</h3><div id="orders-customer"></div><pre id="orders-address"></pre><button id="orders-copy-address" type="button" class="secondary">Copy shipping address</button>
+          <h3>Shipment</h3><p id="orders-shipment"></p>
+          <form id="orders-shipment-form"><fieldset id="orders-shipment-fields">
+            <label for="orders-carrier">Carrier</label><select id="orders-carrier" required><option>USPS</option><option>UPS</option><option>FedEx</option><option>Other</option></select>
+            <label for="orders-tracking">Tracking number</label><input id="orders-tracking" required maxlength="100" autocomplete="off">
+            <button id="orders-save-shipment" type="submit">Mark shipped</button>
+          </fieldset></form>
+          <p class="orders-note">Shipment emails are queued and normally sent within five minutes.</p>
+          <h3>Customer emails</h3><div id="orders-emails"></div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -373,7 +411,7 @@
     <img id="photo-full" alt="Full-size product photograph">
 </dialog>
 
-<script type="module" src="production-admin.bundle.js?v=production-financial-1"></script>
+<script type="module" src="production-admin.bundle.js?v=production-orders-1"></script>
 
 </body>
 </html>
