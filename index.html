@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111311">
   <meta name="description" content="Shop bronze D&D miniatures and metal tabletop miniatures from Like a Fish Foundry. Explore bronze statues or request a custom casting quote using your STL design.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://9khq3qvcfi.execute-api.us-east-2.amazonaws.com; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://9khq3qvcfi.execute-api.us-east-2.amazonaws.com https://0q5q9msu4a.execute-api.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/; worker-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Like a Fish Foundry | Bronze D&D Miniatures & Custom Casting</title>
   <style>
@@ -163,7 +163,7 @@
 <main>
   <div class="wrap launch-notice" role="status">
     <strong>Our new shop is taking shape.</strong>
-    <p>Online checkout and custom casting requests are temporarily paused while we prepare our independent store. <a href="https://ebay.us/m/ytdVYb" target="_blank" rel="noopener noreferrer">Visit our current eBay store</a> in the meantime.</p>
+    <p>Custom casting quotes are now open! Online purchasing is temporarily paused while we prepare our independent store. <a href="https://ebay.us/m/ytdVYb" target="_blank" rel="noopener noreferrer">Visit our current eBay store</a> in the meantime.</p>
   </div>
 
 
@@ -200,12 +200,49 @@
           <div><div class="emblem" aria-hidden="true">⚒</div><strong>Custom Bronze Miniatures</strong><small>Your STL • Cast in bronze</small></div>
         </div>
       </div>
-      <div class="upload-panel">
-        <div class="eyebrow">Custom bronze casting</div>
-        <h3>Bring your design to life.</h3>
-        <p>We're preparing our new private project and photo update experience. Online STL uploads and quote requests are temporarily paused.</p>
-        <a class="btn outline" href="#contact">Contact the foundry</a>
-      </div>
+      <form class="upload-panel" id="quote-form">
+        <div class="eyebrow">Start a project</div>
+        <h3>Request a Casting Quote</h3>
+        <p>Bring your design to life in bronze. Upload your STL files and tell us about your project to receive a personalized casting quote.</p>
+        <div class="form-field">
+          <label for="quote-name">Name *</label>
+          <input id="quote-name" name="name" type="text" autocomplete="name" maxlength="150" required>
+        </div>
+        <div class="form-field">
+          <label for="quote-email">Email *</label>
+          <input id="quote-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+        </div>
+        <div class="form-field">
+          <label for="quote-file">STL components *</label>
+          <div id="quote-drop-zone" class="quote-drop-zone">
+            <span class="quote-upload-icon" aria-hidden="true">⇧</span>
+            <strong>Choose or drop your STL files</strong>
+            <input id="quote-file" name="stl" type="file"
+                   accept=".stl,model/stl" multiple>
+            <span id="quote-file-info">No files selected</span>
+          </div>
+          <div id="quote-components" class="quote-components"></div>
+          <small class="file-help">
+            Up to 10 STL files, 500 MiB per file and 2 GiB combined.
+            Files are uploaded securely to private storage.
+          </small>
+        </div>
+        <div class="form-field">
+          <label for="quote-quantity">Quantity of complete castings</label>
+          <input id="quote-quantity" name="quantity" type="number" min="1" max="1000" step="1" value="1" required>
+          <small class="file-help">
+            Each complete casting includes all selected STL components.
+          </small>
+        </div>
+        <div class="form-field">
+          <label for="quote-message">Tell us about your project *</label>
+          <textarea id="quote-message" name="message" rows="4" maxlength="5000" placeholder="Dimensions, intended use, quantity, or questions…" required></textarea>
+        </div>
+        <p class="file-help">No payment is due when requesting a quote. Your files and project details are handled according to our <a href="privacy.html">Privacy Policy</a>.</p>
+        <button class="btn" id="quote-submit" type="submit" disabled>Request Casting Quote ↗</button>
+        <div id="upload-progress" class="upload-progress hidden" role="progressbar" aria-label="STL upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="upload-progress-bar" class="upload-progress-bar"></div></div>
+        <p id="quote-status" role="status" aria-live="polite"></p>
+      </form>
     </div>
   </section>
   <section class="section" id="about">
@@ -233,7 +270,7 @@
       <div class="craft-copy">
         <div class="eyebrow">Questions &amp; custom projects</div>
         <h2>Have a question?</h2>
-        <p>Ask about a model, an existing piece, custom casting, or anything else. If you found an STL online, tell us what you have in mind when custom casting requests reopen.</p>
+        <p>Ask about a model, an existing piece, custom casting, or anything else. If you have STL files ready, request a custom casting quote above.</p>
         <ul class="craft-list">
           <li>Ask about a current bronze miniature or statue</li>
           <li>Send a link to an STL you would like cast</li>
@@ -257,6 +294,7 @@
 </footer>
 
 <dialog id="photo-dialog" class="shop-dialog gallery-dialog"><div class="dialog-head"><h2 id="gallery-title">Photographs</h2><button type="button" class="btn outline" id="gallery-close">Close ×</button></div><div class="gallery-stage" id="gallery-stage"><img id="gallery-image" alt="Product photograph"></div><div class="dialog-controls"><button class="btn outline" id="gallery-prev" type="button">‹ Previous</button><span id="gallery-count"></span><button class="btn outline" id="gallery-zoom" type="button">Zoom in</button><button class="btn outline" id="gallery-next" type="button">Next ›</button></div></dialog>
-<script src="storefront-preview.js?v=1" defer></script>
+<script src="storefront-preview.js?v=2" defer></script>
+<script type="module" src="custom/custom.bundle.js?v=public-quote-1"></script>
 </body>
 </html>

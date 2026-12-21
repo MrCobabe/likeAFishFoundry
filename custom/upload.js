@@ -1,5 +1,32 @@
-const API =
-    "https://tcwzl259r4.execute-api.us-east-2.amazonaws.com";
+const development = location.origin === "https://independent-store.dc7dcp7dd1m76.amplifyapp.com";
+const production = ["https://likeafishfoundry.com","https://www.likeafishfoundry.com","https://production-store.dc7dcp7dd1m76.amplifyapp.com"].includes(location.origin);
+if (!development && !production) throw new Error("Unknown Foundry origin.");
+const API = development ? "https://tcwzl259r4.execute-api.us-east-2.amazonaws.com" :
+    "https://0q5q9msu4a.execute-api.us-east-2.amazonaws.com";
+const BUCKET = development ? "like-a-fish-foundry-stl-uploads" : "like-a-fish-foundry-prod-files-891377401503";
+const PREFIX = development ? "development" : "production";
+
+// Only send a selected file to a signed upload destination in this environment.
+export function validateUploadUrl(value, contentType) {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port || url.hash ||
+        !url.searchParams.has("X-Amz-Signature")) throw new Error("Invalid upload destination.");
+    const virtual = [BUCKET+".s3.us-east-2.amazonaws.com",BUCKET+".s3.amazonaws.com"];
+    const pathStyle = ["s3.us-east-2.amazonaws.com","s3.amazonaws.com"];
+    let path;
+    if (virtual.includes(url.hostname)) path = url.pathname;
+    else if (pathStyle.includes(url.hostname) && url.pathname.startsWith("/"+BUCKET+"/")) path = url.pathname.slice(BUCKET.length+1);
+    else throw new Error("Unexpected upload bucket.");
+    const parts = path.split("/");
+    const id = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+    const filename = contentType==="model/stl"?"model.stl":contentType==="image/webp"?"thumbnail.webp":null;
+    if (parts[1]!==PREFIX || parts[2]!=="uploads" || !id.test(parts[3]??"") ||
+        !filename || parts.at(-1)!==filename ||
+        !(parts.length===6 && id.test(parts[4]) || development && parts.length===5)) {
+        throw new Error("Unexpected upload location.");
+    }
+    return url.href;
+}
 
 async function post(path, data) {
     const response = await fetch(`${API}${path}`, {
@@ -59,7 +86,7 @@ export function uploadFile(
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
 
-        xhr.open("PUT", authorization.uploadUrl);
+        xhr.open("PUT", validateUploadUrl(authorization.uploadUrl, contentType));
 
         xhr.setRequestHeader(
             "Content-Type",

@@ -81,7 +81,7 @@
         const showcase = document.getElementById("custom-showcase");
         const image = safeImageUrl(customListing.images[0]);
         if (showcase && image) {
-          showcase.innerHTML = `<div class="custom-caption"><strong>Turn your STL into bronze.</strong><small>Online casting requests will reopen soon.</small></div><img src="${escapeHtml(image)}" alt="Example of a custom bronze miniature cast by Like a Fish Foundry">`;
+          showcase.innerHTML = `<div class="custom-caption"><strong>Turn your STL into bronze.</strong><small>Upload your STL components to request a custom casting quote.</small></div><img src="${escapeHtml(image)}" alt="Example of a custom bronze miniature cast by Like a Fish Foundry">`;
         }
       }
 
