@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111311">
   <meta name="description" content="Shop bronze D&D miniatures and metal tabletop miniatures from Like a Fish Foundry. Explore bronze statues or request a custom casting quote using your STL design.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/question https://9khq3qvcfi.execute-api.us-east-2.amazonaws.com https://0q5q9msu4a.execute-api.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/; worker-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/question https://pe8e4daskg.execute-api.us-east-2.amazonaws.com https://9khq3qvcfi.execute-api.us-east-2.amazonaws.com https://0q5q9msu4a.execute-api.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/; worker-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Like a Fish Foundry | Bronze D&D Miniatures & Custom Casting</title>
   <style>
@@ -156,7 +156,7 @@
     <a href="#custom-casting">Custom Casting</a>
     <a href="#statues">Bronze Statues</a>
     <a class="nav-extra" href="#about">About</a>
-    <a href="#contact">Contact</a><a class="btn outline" href="/admin/">Admin</a>
+    <a href="#contact">Contact</a><a class="btn outline" href="/admin/">Admin</a><button class="btn" id="cart-open" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3h3l3 13h12l2-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg> Cart <span id="cart-count">0</span></button>
   </nav>
 </header>
 
@@ -300,7 +300,9 @@
 </footer>
 
 <dialog id="photo-dialog" class="shop-dialog gallery-dialog"><div class="dialog-head"><h2 id="gallery-title">Photographs</h2><button type="button" class="btn outline" id="gallery-close">Close ×</button></div><div class="gallery-stage" id="gallery-stage"><img id="gallery-image" alt="Product photograph"></div><div class="dialog-controls"><button class="btn outline" id="gallery-prev" type="button">‹ Previous</button><span id="gallery-count"></span><button class="btn outline" id="gallery-zoom" type="button">Zoom in</button><button class="btn outline" id="gallery-next" type="button">Next ›</button></div></dialog>
-<script src="storefront-preview.js?v=2" defer></script>
+<dialog id="cart-dialog" class="shop-dialog"><div class="dialog-head"><h2>Your cart</h2><button class="btn outline" id="cart-close" type="button">Close ×</button></div><div id="cart-items"></div><p id="cart-total"></p><p class="cart-note">Adding a piece does not reserve it. Shipping is calculated at checkout (US only).</p><form id="checkout-form" method="post"><div class="form-field"><label for="checkout-email">Email address</label><input id="checkout-email" type="email" autocomplete="email" maxlength="254" required><small class="file-help">Use the same email and cart to resume checkout on this browser.</small></div><button class="btn" id="checkout-submit" type="submit" disabled>Continue to secure checkout</button><p id="checkout-status" role="status" aria-live="polite"></p></form></dialog>
+<dialog id="confirmation-dialog" class="shop-dialog"><div class="dialog-head"><h2 id="confirmation-title">Verifying your order…</h2></div><p id="confirmation-message" role="status" aria-live="polite"></p><div class="dialog-controls"><button class="btn outline" id="confirmation-retry" type="button" hidden>Check again</button><button class="btn" id="confirmation-close" type="button">Continue shopping</button></div></dialog>
+<script src="storefront-preview.js?v=cart-1" defer></script>
 <script type="module" src="custom/custom.bundle.js?v=public-quote-1"></script>
 <script src="contact.js?v=1" defer></script>
 </body>
