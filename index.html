@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111311">
   <meta name="description" content="Shop bronze D&D miniatures and metal tabletop miniatures from Like a Fish Foundry. Explore bronze statues or request a custom casting quote using your STL design.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://9khq3qvcfi.execute-api.us-east-2.amazonaws.com https://0q5q9msu4a.execute-api.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/; worker-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/question https://9khq3qvcfi.execute-api.us-east-2.amazonaws.com https://0q5q9msu4a.execute-api.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/; worker-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Like a Fish Foundry | Bronze D&D Miniatures & Custom Casting</title>
   <style>
@@ -110,7 +110,7 @@
     .form-field input,.form-field textarea,.form-field select{display:block;width:100%;padding:12px;background:#101310;color:var(--ink);border:1px solid #45493f;border-radius:5px;font:inherit}
     .form-field input:focus,.form-field textarea:focus,.form-field select:focus{outline:2px solid var(--gold);outline-offset:1px}
     .file-help{display:block;color:var(--muted);font-size:.78rem;margin-top:6px}
-    #quote-status{margin-top:14px;color:var(--gold);font-size:.88rem}
+    #quote-status,#question-status{margin-top:14px;color:var(--gold);font-size:.88rem}
     .upload-progress{height:9px;background:#0f110f;border:1px solid #45493f;border-radius:999px;overflow:hidden;margin-top:12px}
     .upload-progress-bar{height:100%;width:0;background:var(--copper);transition:width .15s ease}
     .upload-progress.hidden{display:none}
@@ -277,11 +277,17 @@
           <li>Ask about sizing, quantities, or custom work</li>
         </ul>
       </div>
-      <div class="upload-panel">
-        <h3>Get in touch</h3>
-        <p>Our website contact form is temporarily paused. Please use our existing eBay storefront for questions and current availability.</p>
-        <a class="btn" href="https://ebay.us/m/ytdVYb" target="_blank" rel="noopener noreferrer">Visit our eBay store ↗</a>
-      </div>
+      <form class="upload-panel" id="question-form" method="post">
+        <div class="eyebrow">Send a message</div>
+        <h3>Questions &amp; STL Links</h3>
+        <p>No file upload is required here. You can simply ask a question or include a link to an STL.</p>
+        <div class="form-field"><label for="question-name">Name *</label><input id="question-name" maxlength="150" name="name" type="text" autocomplete="name" required></div>
+        <div class="form-field"><label for="question-email">Email *</label><input id="question-email" maxlength="254" name="email" type="email" autocomplete="email" required></div>
+        <div class="form-field"><label for="question-link">STL or model link <small>(optional)</small></label><input id="question-link" maxlength="2000" name="stlLink" type="url" inputmode="url" placeholder="https://..."></div>
+        <div class="form-field"><label for="question-message">Question or project details *</label><textarea id="question-message" maxlength="5000" name="message" rows="5" placeholder="What would you like to know?" required></textarea></div>
+        <button class="btn" id="question-submit" type="submit">Send Message ↗</button>
+        <p id="question-status" role="status" aria-live="polite"></p>
+      </form>
     </div>
   </section>
 </main>
@@ -296,5 +302,6 @@
 <dialog id="photo-dialog" class="shop-dialog gallery-dialog"><div class="dialog-head"><h2 id="gallery-title">Photographs</h2><button type="button" class="btn outline" id="gallery-close">Close ×</button></div><div class="gallery-stage" id="gallery-stage"><img id="gallery-image" alt="Product photograph"></div><div class="dialog-controls"><button class="btn outline" id="gallery-prev" type="button">‹ Previous</button><span id="gallery-count"></span><button class="btn outline" id="gallery-zoom" type="button">Zoom in</button><button class="btn outline" id="gallery-next" type="button">Next ›</button></div></dialog>
 <script src="storefront-preview.js?v=2" defer></script>
 <script type="module" src="custom/custom.bundle.js?v=public-quote-1"></script>
+<script src="contact.js?v=1" defer></script>
 </body>
 </html>
