@@ -1,7 +1,14 @@
 "use strict";
 
-const ENDPOINT = "https://kmdwr6azo7.execute-api.us-east-2.amazonaws.com/project/view";
-const DECISION_ENDPOINT = "https://kmdwr6azo7.execute-api.us-east-2.amazonaws.com/project/decision";
+const development=location.origin==="https://independent-store.dc7dcp7dd1m76.amplifyapp.com";
+const production=["https://likeafishfoundry.com","https://www.likeafishfoundry.com","https://production-store.dc7dcp7dd1m76.amplifyapp.com"].includes(location.origin);
+if(!development&&!production)throw Error("Unknown Foundry origin");
+const projectApi=development?"ndl1agabhl":"kmdwr6azo7", checkoutApi=development?"4er29ebq6h":"pe8e4daskg";
+const fileBucket=development?"like-a-fish-foundry-stl-uploads":"like-a-fish-foundry-prod-files-891377401503",storagePrefix=development?"development":"production";
+const ENDPOINT = "https://"+projectApi+".execute-api.us-east-2.amazonaws.com/project/view";
+const DECISION_ENDPOINT = "https://"+projectApi+".execute-api.us-east-2.amazonaws.com/project/decision";
+const CHECKOUT_ENDPOINT = "https://"+checkoutApi+".execute-api.us-east-2.amazonaws.com/checkout/custom";
+const RETURN_KEY = "foundry.customCheckout.returnToken.v1";
 const byId = id => document.getElementById(id);
 const text = (id, value) => { byId(id).textContent = value; };
 const tokenPattern = /^[a-f0-9]{64}$/;
@@ -33,8 +40,29 @@ function requestAdminPreview(current, signal) {
 }
 
 let generation = 0;
+let payableQuote = null;
+let checkoutRequest;
 let decisionRequest, decisionQuote, chosenDecision;
 let emailDecision = adminPreview ? null : new URLSearchParams(location.search).get("decision");
+let checkoutReturn = "";
+let missingReturnToken = false;
+
+// A Stripe redirect returns to this origin without the private link.
+// Restore the token from this tab only; a redirect is never proof of payment.
+if (!adminPreview) {
+    const outcome = new URLSearchParams(location.search).get("checkout");
+    if (outcome === "success" || outcome === "cancelled") {
+        checkoutReturn = outcome;
+        let restored = token();
+        try {
+            if (!tokenPattern.test(restored)) restored = sessionStorage.getItem(RETURN_KEY) || "";
+            sessionStorage.removeItem(RETURN_KEY);
+        } catch {}
+        missingReturnToken = !tokenPattern.test(restored);
+        history.replaceState(null, "", location.pathname + (missingReturnToken ? "" : "#" + restored));
+    }
+}
+
 let activeRequest;
 let thumbnailExpiry = 0;
 let progressExpiry = 0;
@@ -62,6 +90,9 @@ function clearProject() {
     byId("approval-actions").hidden = true;
     byId("refresh-approval").hidden = true;
     text("approval-feedback","");
+    checkoutRequest?.abort();
+    checkoutRequest = null;
+    payableQuote = null;
     byId("payment").disabled = true;
     byId("refresh-payment").hidden = true;
     closeViewer();
@@ -82,6 +113,9 @@ function unavailable(temporary = false) {
     text("error-message", temporary
         ? "The foundry could not retrieve your quote right now. Please try again."
         : "This private link is invalid, has been replaced, or the quote is not available yet. Please contact the foundry if you need a new link.");
+    if (!temporary && missingReturnToken && !tokenPattern.test(token())) {
+        text("error-message", "Return to the private project link in your quote email to check your payment status. Do not pay again until you have checked it.");
+    }
     byId("retry").hidden = !temporary;
     showState("unavailable");
     byId("error-title").focus();
@@ -91,14 +125,19 @@ function safeThumbnailUrl(value, requestId) {
     if (typeof value !== "string") return null;
     try {
         const u = new URL(value);
-        const bucket = "like-a-fish-foundry-prod-files-891377401503";
+        const bucket = fileBucket;
         const virtualHosts = [bucket + ".s3.us-east-2.amazonaws.com", bucket + ".s3.amazonaws.com"];
         const pathHosts = ["s3.us-east-2.amazonaws.com", "s3.amazonaws.com"];
         if (u.protocol !== "https:" || u.username || u.password || u.port || u.hash || !u.searchParams.has("X-Amz-Signature")) return null;
         if (!virtualHosts.includes(u.hostname) &&
             !(pathHosts.includes(u.hostname) && u.pathname.startsWith("/" + bucket + "/"))) return null;
         const key=pathHosts.includes(u.hostname)?u.pathname.slice(bucket.length+1):u.pathname;
-        if(!/^[a-f0-9-]{36}$/i.test(requestId)||!key.startsWith("/production/models/"+requestId+"/")||!/^\/production\/models\/[a-f0-9-]{36}\/[a-f0-9-]{36}\/thumbnail\.webp$/i.test(key)||!u.searchParams.has("X-Amz-Signature"))return null;
+        const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+        if(!uuid.test(requestId))return null;
+        const prefix="/"+storagePrefix+"/models/"+requestId+"/";
+        if(!key.startsWith(prefix))return null;
+        const parts=key.slice(prefix.length).split("/");
+        if(!(parts.length===2&&uuid.test(parts[0])&&parts[1]==="thumbnail.webp")&&!(development&&parts.length===1&&parts[0]==="thumbnail.webp"))return null;
         return u.href;
     } catch { return null; }
 }
@@ -175,8 +214,8 @@ function safeProgressPhotoUrl(value, requestId, photoId) {
     if (typeof value !== "string" || !uuid.test(requestId) || !uuid.test(photoId)) return null;
     try {
         const u = new URL(value);
-        const bucket = "like-a-fish-foundry-prod-files-891377401503";
-        const key = `/production/progress/${requestId}/${photoId}.jpg`;
+        const bucket = fileBucket;
+        const key = `/${storagePrefix}/progress/${requestId}/${photoId}.jpg`;
         if (u.protocol !== "https:" || u.username || u.password || u.port || u.hash || !u.searchParams.has("X-Amz-Signature")) return null;
         if ([bucket+".s3.us-east-2.amazonaws.com",bucket+".s3.amazonaws.com"].includes(u.hostname) && u.pathname===key) return u.href;
         if (["s3.us-east-2.amazonaws.com","s3.amazonaws.com"].includes(u.hostname) && u.pathname==="/"+bucket+key) return u.href;
@@ -350,23 +389,100 @@ function render(data) {
     byId("refresh-previews").hidden = !data.files.some(f => safeThumbnailUrl(f.thumbnailUrl,data.requestId));
     renderProgress(data);
     const paid = q.status === "PAID";
+    const held = data.paymentReleased !== true && data.paymentState !== "PAID";
     const approval=data.approval?.status;
     const awaiting=approval==="AWAITING_APPROVAL", declined=approval==="DECLINED";
     renderApproval(data,money(q.totalCents));
-    if(!paid)text("quote-status",declined?"Quote declined":awaiting?"Awaiting your approval":"In progress");
-    byId("payment").disabled=true;
-    byId("payment").hidden=!paid&&(awaiting||declined);
-    byId("payment-note").hidden=!paid&&(awaiting||declined);
-    byId("refresh-payment").hidden=adminPreview||paid||awaiting||declined;
-    text("payment",paid?"Paid":"In progress");
-    text("refresh-payment","Refresh project status");
-    text("payment-note",paid?"Your payment has been recorded.":"No payment is due yet. The foundry will contact you when your casting is ready for purchase.");
+    if (!paid) text("quote-status", declined?"Quote declined":awaiting?"Awaiting your approval":held ? "In progress" : "Ready for purchase");
+    const pending = data.paymentState === "CHECKOUT_PENDING";
+    const eligible = !adminPreview && !paid && !awaiting && !declined && data.paymentEnabled === true && !held &&
+        typeof q.revision === "string" &&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(q.revision);
+    const confirming = pending && checkoutReturn === "success";
+    if (eligible) payableQuote = { revision: q.revision, token: token() };
+    byId("payment").disabled = !payableQuote;
+    byId("payment").hidden = !paid&&(awaiting||declined);
+    byId("payment-note").hidden = !paid&&(awaiting||declined);
+    byId("refresh-payment").hidden = adminPreview || paid || awaiting || declined || !(held || pending || checkoutReturn);
+    text("payment", paid ? "Paid" : held ? "In progress" : confirming ? "Check checkout status" :
+        pending && !adminPreview ? "Continue checkout" : "Buy Now");
+    if(held && !adminPreview) text("refresh-payment","Refresh project status");
+    else text("refresh-payment","Refresh payment status");
+    text("payment-note", paid ? "Your payment has been recorded." :
+        held ? "Payment is disabled until the foundry confirms the bronze pour is complete and your casting is ready for purchase." :
+        adminPreview ? "Ready for purchase · Payment is disabled in admin preview." :
+        confirming ? "Waiting for payment confirmation. Refresh payment status to check again." :
+        eligible ? (checkoutReturn === "cancelled" ? "Checkout was closed. You can continue when ready." :
+            "You will continue to Stripe’s secure checkout.") :
+        "Online payment is not available right now. Please contact the foundry with any questions.");
+    if (paid) checkoutReturn = "";
     showState("project");
     if(decisionQuote && ["accept","decline"].includes(emailDecision)){
         const action=emailDecision.toUpperCase();emailDecision=null;
         // A link can only pre-open the confirmation. It never writes a decision.
         history.replaceState(null,"",location.pathname+"#"+token());
         showDecision(action);
+    }
+}
+
+async function startCheckout() {
+    if (adminPreview || !payableQuote || checkoutRequest ||
+        payableQuote.token !== token() || !tokenPattern.test(token())) return;
+    const current = generation;
+    const {revision, token: accessToken} = payableQuote;
+    const controller = new AbortController();
+    checkoutRequest = controller;
+    const stillCurrent = () => generation === current && checkoutRequest === controller && token() === accessToken;
+    const timeout = setTimeout(() => controller.abort(), 35000);
+    byId("payment").disabled = true;
+    byId("refresh-payment").hidden = false;
+    text("payment", "Opening checkout…");
+    text("payment-note", "Preparing secure payment.");
+    let leaving = false;
+    try {
+        // No token is included in the Stripe session or its return URLs.
+        sessionStorage.setItem(RETURN_KEY, accessToken);
+        sessionStorage.removeItem(RETURN_KEY);
+        const response = await fetch(CHECKOUT_ENDPOINT, {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({token:accessToken, quoteRevision:revision}),
+            cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer",
+            signal:controller.signal
+        });
+        if (!stillCurrent()) return;
+        if ([400,403,404,410].includes(response.status)) { unavailable(); return; }
+        if (response.status === 409) {
+            text("payment-note", "The quote or payment status changed. Refresh payment status before continuing.");
+            payableQuote = null;
+            text("payment","Refresh required");
+            return;
+        }
+        if (!response.ok) throw new Error("Checkout unavailable");
+        const result = await response.json();
+        if (!stillCurrent()) return;
+        if (result.status === "PAID") {
+            await loadProject();
+        } else if (result.status === "PROCESSING") {
+            text("payment-note", "Payment is not confirmed yet. Refresh payment status, or safely retry checkout.");
+        } else if (result.status === "CHECKOUT" && typeof result.checkoutUrl === "string") {
+            const url = new URL(result.checkoutUrl);
+            if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com" ||
+                url.port || url.username || url.password) throw new Error("Invalid checkout destination");
+            sessionStorage.setItem(RETURN_KEY, accessToken);
+            location.assign(url.href);
+            leaving = true;
+        } else throw new Error("Invalid checkout response");
+    } catch {
+        if (stillCurrent()) text("payment-note", "Checkout could not be opened. Refresh payment status or try again.");
+    } finally {
+        clearTimeout(timeout);
+        if (stillCurrent() && !leaving) {
+            checkoutRequest = null;
+            try { sessionStorage.removeItem(RETURN_KEY); } catch {}
+            byId("payment").disabled = !payableQuote;
+            if (payableQuote) text("payment","Retry checkout");
+        }
     }
 }
 
@@ -421,15 +537,16 @@ byId("decline-quote").addEventListener("click",()=>showDecision("DECLINE"));
 byId("confirm-decision").addEventListener("click",submitDecision);
 byId("cancel-decision").addEventListener("click",()=>byId("decision-dialog").close());
 byId("refresh-approval").addEventListener("click",loadProject);
+byId("payment").addEventListener("click", startCheckout);
 byId("refresh-payment").addEventListener("click", loadProject);
 byId("retry").addEventListener("click", loadProject);
 byId("refresh-previews").addEventListener("click", loadProject);
 byId("refresh-progress").addEventListener("click", loadProject);
-byId("viewer-zoom").addEventListener("click",()=>{const zoom=byId("viewer-image").classList.toggle("zoomed");text("viewer-zoom",zoom?"Reset zoom":"Zoom 2×");});
 byId("viewer-close").addEventListener("click", closeViewer);
 byId("viewer").addEventListener("click", event => {
     if (event.target === byId("viewer")) closeViewer();
 });
+byId("viewer-zoom").addEventListener("click",()=>{const zoom=byId("viewer-image").classList.toggle("zoomed");text("viewer-zoom",zoom?"Reset zoom":"Zoom 2×");});
 byId("viewer").addEventListener("close", () => {
     byId("viewer-image").removeAttribute("src");
 });
@@ -445,6 +562,8 @@ if(adminPreview) {
 }
 window.addEventListener("hashchange", () => {
     emailDecision=null;
+    checkoutReturn = "";
+    missingReturnToken = false;
     loadProject();
 });
 window.addEventListener("pageshow", event => {

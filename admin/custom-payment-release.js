@@ -5,7 +5,7 @@ export function renderPaymentRelease(request,save,reload,active,dirty){
  const section=node('section',null,'custom-quote');
  section.append(node('h3','Pour completion & payment'));
  const paid=request.quote?.status==='PAID';
- if(!paid&&(!environment.paymentRelease||request.paymentReleaseAvailable===false)){section.append(node('p','Online purchasing is paused. Payment release is unavailable.'));return section;}
+ if(!paid&&(!environment.paymentRelease||(environment.name==='production'?request.paymentReleaseAvailable!==true:request.paymentReleaseAvailable===false))){section.append(node('p','Online purchasing is paused. Payment release is unavailable.'));return section;}
  const release=request.paymentRelease;
  const enabled=release?.quoteRevision===request.quote?.revision&&!!release?.enabledAt&&!!release?.pourCompletedAt;
  if(paid){section.append(node('p','Paid — payment received.'));return section;}
@@ -13,7 +13,7 @@ export function renderPaymentRelease(request,save,reload,active,dirty){
    section.append(node('p','Ready for purchase — payment enabled.'));
    section.append(node('small','Pour completed '+new Date(release.pourCompletedAt).toLocaleString()));
    const status=release.notification?.status;
-   const messages={SENT:'Readiness email accepted by the email service (TEST — owner inbox only).',FAILED:'Readiness email failed. Payment remains enabled; contact the customer manually.',UNCERTAIN:'Email delivery is uncertain. Payment remains enabled; review before contacting the customer.',SENDING:'Email sending or awaiting confirmation. Refresh to review.'};
+   const messages={SENT:'Readiness email accepted by the email service'+(environment.testEmail?' (TEST — owner inbox only).':' (customer address).'),FAILED:'Readiness email failed. Payment remains enabled; contact the customer manually.',UNCERTAIN:'Email delivery is uncertain. Payment remains enabled; review before contacting the customer.',SENDING:'Email sending or awaiting confirmation. Refresh to review.'};
    section.append(node('p',messages[status]||'Email status unavailable.'));
    return section;
  }

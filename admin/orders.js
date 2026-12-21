@@ -1,5 +1,5 @@
 import { initializeAuth, onSessionExpired } from "./auth.js";
-import {config as environment,signedS3} from "./environment.js";
+import {config as environment,signedS3,signedComponent,uuid} from "./environment.js";
 const BASE=environment.adminApi+"/admin/orders";
 const money=cents=>Number.isSafeInteger(cents)?new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100):"—";
 const date=value=>value&&Number.isFinite(Date.parse(value))?new Date(value).toLocaleString():"—";
@@ -22,6 +22,21 @@ export function retryPayload(order,kind){
  const expectedRevision=kind==="confirmation"?order.createdAt:order.shipment?.updatedAt;
  if(!expectedRevision)throw Error("Refresh the order first.");
  return {expectedRevision};
+}
+export function customOrderPhotoSources(order,data){
+ const id=order.orderId;
+ if(order.orderType!=="CUSTOM_CASTING"||order.customRequestId!==id||!uuid.test(id)||data.requestId!==id||data.status!=="PAID"||data.quote?.status!=="PAID")throw Error("Order project mismatch");
+ const images=[];
+ for(const photo of data.projectProgress?.photos??[]){
+  if(!uuid.test(photo.photoId??""))continue;
+  const url=signedS3(photo.url,environment.fileBucket,["/"+environment.storagePrefix+"/progress/"+id+"/"+photo.photoId+".jpg"]);
+  if(url)images.push({url,caption:photo.caption||"Casting progress"});
+ }
+ for(const file of data.files??[]){
+  const url=signedComponent(file.thumbnailUrl,id,file.fileId,"thumbnail.webp",true);
+  if(url)images.push({url,caption:file.fileName||"Model preview"});
+ }
+ return images;
 }
 async function request(path="",method="GET",body){
  const user=await initializeAuth();
@@ -72,6 +87,25 @@ export function setupOrders(){
   }
   if(!visible.length){const tr=node("tr"),td=node("td",orders.length?"No matching orders.":"No paid orders yet.");td.colSpan=5;tr.append(td);tbody.append(tr);}
  }
+ function addPhoto(url,caption,container,id){
+   const b=button("",()=>{if(selected?.orderId!==id||!container.isConnected)return;el("photo-full").src=url;el("photo-dialog").showModal();});
+   b.className="photo-preview";const img=node("img");img.alt=caption;img.referrerPolicy="no-referrer";img.loading="lazy";img.src=url;b.append(img);container.append(b);
+ }
+ async function customOrderPhotos(order,container){
+  const id=order.orderId;
+  if(order.customRequestId!==id||!uuid.test(id)){container.textContent="Project photographs unavailable.";return;}
+  try{
+   const user=await initializeAuth();
+   if(!user||user.expired||!user.access_token)return;
+   const resp=await fetch(environment.adminApi+"/admin/custom-requests/"+encodeURIComponent(id),{headers:{Authorization:"Bearer "+user.access_token,Accept:"application/json"},cache:"no-store"});
+   if(!resp.ok)throw Error("Project photographs unavailable");
+   const data=await resp.json();
+   if(selected?.orderId!==id||!container.isConnected)return;
+   const images=customOrderPhotoSources(order,data);
+   for(const image of images)addPhoto(image.url,image.caption,container,id);
+   if(!images.length)container.textContent="No project photographs or model previews."; 
+  }catch{if(selected?.orderId===id&&container.isConnected)container.textContent="Project photographs unavailable.";}
+ }
  async function orderPhotos(item,container,id){
   if(typeof item.id!=="string"||!/^laf-[a-z0-9-]+$/i.test(item.id)){container.textContent="No saved product photographs.";return;}
   try{
@@ -105,7 +139,11 @@ export function setupOrders(){
   el("orders-description").textContent="PAID · "+state(o)+" · "+date(o.createdAt);
   const items=el("orders-items");items.replaceChildren();
   for(const i of o.items??[]){
-   const row=node("div",undefined,"orders-item");row.append(node("strong",(i.title??"Casting")+" × "+(i.quantity??1)),node("small",money(i.priceCents)+" · "+(i.weightOz??"—")+" oz"));const photos=node("div",undefined,"order-photos");row.append(photos);items.append(row);void orderPhotos(i,photos,o.orderId);
+   const row=node("div",undefined,"orders-item"),custom=o.orderType==="CUSTOM_CASTING"&&o.customRequestId===o.orderId;
+   const title=custom?"Custom bronze casting":i.title??"Casting";
+   row.append(node("strong",title+" × "+(i.quantity??1)),node("small",custom?money(i.unitPriceCents??i.priceCents)+" each":money(i.priceCents)+" · "+(i.weightOz??"—")+" oz"));
+   const photos=node("div",undefined,"order-photos");row.append(photos);items.append(row);
+   if(custom)void customOrderPhotos(o,photos);else void orderPhotos(i,photos,o.orderId);
   }
   const totals=el("orders-costs");totals.replaceChildren();
   for(const [label,value] of [["Subtotal",o.subtotalCents],["Shipping",o.shippingCents],["Tax",o.taxCents],["Total paid",o.totalCents]])totals.append(node("dt",label),node("dd",money(value)));

@@ -10,7 +10,7 @@ const environments = Object.freeze({
         name:"production", adminApi:"https://x50biutc3m.execute-api.us-east-2.amazonaws.com",
         clientId:"25i49tkj78t40mku94pgmgmv0b", fileBucket:"like-a-fish-foundry-prod-files-891377401503",
         catalogBucket:"like-a-fish-foundry-prod-catalog-891377401503", storagePrefix:"production",
-        projectOrigin:"https://likeafishfoundry.com", testEmail:false, paymentRelease:false
+        projectOrigin:"https://likeafishfoundry.com", testEmail:false, paymentRelease:true
     })
 });
 export function selectEnvironment(origin) {

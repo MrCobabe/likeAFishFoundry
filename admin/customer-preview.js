@@ -34,7 +34,7 @@ export function customerView(request, id) {
             photos:(p.photos ?? []).map(f=>({photoId:f.photoId,caption:f.caption,url:f.url})),
             history:(p.history ?? []).map(h=>({stage:h.stage,notes:h.notes,createdAt:h.createdAt,summary:h.summary}))
         } : null,
-        paymentReleased: ['ACCEPTED','LEGACY_RELEASED','LEGACY_PAID'].includes(request.approval?.status) && request.paymentRelease?.quoteRevision===q.revision &&
+        paymentReleased: request.paymentReleaseAvailable!==false && ['ACCEPTED','LEGACY_RELEASED','LEGACY_PAID'].includes(request.approval?.status) && request.paymentRelease?.quoteRevision===q.revision &&
             !!request.paymentRelease?.enabledAt && !!request.paymentRelease?.pourCompletedAt,
         paymentState: q.status==='PAID'?'PAID':request.payment?.status ?? 'AVAILABLE',
         approval:request.approval?{status:request.approval.status,decidedAt:request.approval.decidedAt}:null,
