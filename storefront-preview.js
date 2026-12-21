@@ -108,6 +108,51 @@ const PRODUCTS_ENDPOINT = "https://9khq3qvcfi.execute-api.us-east-2.amazonaws.co
   try { const saved = JSON.parse(localStorage.getItem("foundry-cart-prod") || "[]"); if(Array.isArray(saved)) cart = new Set(saved.filter(x=>typeof x==="string")); } catch {}
   const byId = id => document.getElementById(id);
   function persistCart(){try{localStorage.setItem("foundry-cart-prod",JSON.stringify([...cart]));}catch{}}
+  let estimateKey="", estimateVersion=0, estimateTimer=null, estimateAbort=null, estimateResult=null;
+  const money=cents=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
+  function displayEstimate(){
+    const shipping=byId("cart-shipping"),grand=byId("cart-grand-total");
+    shipping.hidden=!catalogReady||cart.size===0;
+    grand.hidden=true;
+    if(shipping.hidden)return;
+    if(estimateResult?.currency==="USD"){
+      byId("cart-total").textContent="Subtotal: "+money(estimateResult.subtotalCents);
+      shipping.textContent="Shipping (US): "+money(estimateResult.shippingCents);
+      grand.textContent="Estimated total: "+money(estimateResult.totalCents);
+      grand.hidden=false;
+    }else{
+      shipping.textContent=estimateResult?.message||"Calculating shipping…";
+    }
+  }
+  function updateCartEstimate(force=false){
+    const ids=[...cart].sort(),key=JSON.stringify(ids);
+    const canEstimate=catalogReady&&ids.length>0&&ids.length<=30&&ids.every(id=>products.some(p=>p.id===id&&p.availability==="available"));
+    const nextKey=canEstimate?key:"unavailable";
+    if(!force&&nextKey===estimateKey){displayEstimate();return;}
+    estimateKey=nextKey;estimateVersion++;const version=estimateVersion;
+    if(estimateTimer!==null)clearTimeout(estimateTimer);
+    if(estimateAbort)estimateAbort.abort();
+    estimateResult=canEstimate?null:{message:"Shipping will be shown at checkout for reserved or unavailable items."};
+    displayEstimate();
+    if(!canEstimate)return;
+    estimateTimer=setTimeout(async()=>{
+      if(version!==estimateVersion)return;
+      const controller=new AbortController();estimateAbort=controller;
+      const timeout=setTimeout(()=>controller.abort(),10000);
+      try{
+        const response=await fetch(CHECKOUT_ENDPOINT+"/estimate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({productIds:ids}),signal:controller.signal});
+        if(!response.ok)throw Error("Estimate unavailable");
+        const quote=await response.json();
+        if(quote.currency!=="USD"||!["subtotalCents","shippingCents","taxCents","totalCents"].every(k=>Number.isSafeInteger(quote[k])&&quote[k]>=0)||quote.subtotalCents+quote.shippingCents+quote.taxCents!==quote.totalCents)throw Error("Invalid estimate");
+        if(version!==estimateVersion)return;
+        estimateResult=quote;
+      }catch{
+        if(version!==estimateVersion)return;
+        estimateResult={message:"Shipping estimate unavailable. Final shipping will be shown before payment."};
+      }finally{clearTimeout(timeout);}
+      if(version===estimateVersion)displayEstimate();
+    },300);
+  }
   function renderCart(){
     byId("cart-count").textContent=cart.size;
     const items=byId("cart-items"); items.replaceChildren(); let total=0;
@@ -122,6 +167,7 @@ const PRODUCTS_ENDPOINT = "https://9khq3qvcfi.execute-api.us-east-2.amazonaws.co
     byId("checkout-submit").disabled = checkoutBusy || !catalogReady || !cart.size || cart.size > 30 || [...cart].some(id => !products.some(p => p.id === id && ["available","reserved"].includes(p.availability) && Number.isFinite(Number(p.price)) && Number(p.price) > 0));
     items.querySelectorAll("button").forEach(button => button.disabled = checkoutBusy);
     byId("cart-total").textContent=`Available subtotal: ${new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(total)}`;
+    updateCartEstimate();
   }
   function checkoutToken() {
     const key = "foundry-checkout-token-prod";
@@ -257,7 +303,7 @@ const PRODUCTS_ENDPOINT = "https://9khq3qvcfi.execute-api.us-east-2.amazonaws.co
     cleanReturnUrl();
     byId("cart-dialog").showModal();
   }
-  byId("cart-open").onclick=()=>{if(!canonicalShop())return;renderCart();byId("cart-dialog").showModal();};
+  byId("cart-open").onclick=()=>{if(!canonicalShop())return;renderCart();updateCartEstimate(true);byId("cart-dialog").showModal();};
   byId("cart-close").onclick=()=>byId("cart-dialog").close();
   byId("shop-search").oninput=()=>{if(catalogReady)render();};
   byId("available-only").onchange=()=>{if(catalogReady)render();};
