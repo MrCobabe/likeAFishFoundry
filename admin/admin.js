@@ -12,7 +12,7 @@ import {
 } from "./auth.js";
 
 const element = id => document.getElementById(id);
-element("environment-notice").textContent=environment.testEmail?"Development inventory — changes affect only the development catalog.":"Production inventory — changes affect the real storefront. Online payments remain paused.";
+element("environment-notice").textContent=environment.testEmail?"Development inventory — changes affect only the development catalog.":"Production inventory — changes affect the real storefront.";
 
 const ADMIN_PRODUCTS_ENDPOINT =
     environment.adminApi + "/admin/products";
