@@ -27,7 +27,7 @@ const PRODUCTS_ENDPOINT = "https://9khq3qvcfi.execute-api.us-east-2.amazonaws.co
             ? `<button type="button" class="photo-open" aria-label="Enlarge photograph of ${escapeHtml(p.title)}"><img src="${escapeHtml(first)}" alt="${escapeHtml(p.title)}" loading="lazy" data-product-image></button>`
             : `<div class="product-placeholder"><span class="sigil" aria-hidden="true">✧</span><small>Like a Fish Foundry</small></div>`;
     const controls = images.length > 1 ? `<div class="image-nav"><button type="button" data-gallery-prev aria-label="Previous image">‹</button><button type="button" data-gallery-next aria-label="Next image">›</button></div><div class="image-count">1 / ${images.length}</div><div class="image-dots">${images.map((_,i)=>`<button type="button" class="image-dot${i===0?" active":""}" data-gallery-dot="${i}" aria-label="Show image ${i+1}"></button>`).join("")}</div>` : "";
-    return `<article class="product" data-images='${escapeHtml(JSON.stringify(images))}' data-image-index="0"><div class="product-image">${media}${controls}</div><div class="product-body"><span class="product-category">${categoryLabel(p.category)}</span><h3>${escapeHtml(p.title || "Foundry creation")}</h3><div class="product-bottom"><span class="price">${escapeHtml(formatPrice(p))}</span><button type="button" class="btn" data-add="${escapeHtml(p.id)}" ${p.availability!=="available"||cart.has(p.id)?"disabled":""}>${p.availability==="sold"?"Sold":p.availability==="reserved"?"Temporarily reserved":p.availability!=="available"?"Unavailable":cart.has(p.id)?"Added to cart":"Add to cart"}</button></div></div></article>`;
+    return `<article class="product" data-images='${escapeHtml(JSON.stringify(images))}' data-image-index="0"><div class="product-image">${media}${controls}</div><div class="product-body"><span class="product-category">${categoryLabel(p.category)}</span><h3><a href="/shop/${encodeURIComponent(p.id)}" style="color:inherit;text-decoration:none">${escapeHtml(p.title || "Foundry creation")}</a></h3><div class="product-bottom"><span class="price">${escapeHtml(formatPrice(p))}</span><button type="button" class="btn" data-add="${escapeHtml(p.id)}" ${p.availability!=="available"||cart.has(p.id)?"disabled":""}>${p.availability==="sold"?"Sold":p.availability==="reserved"?"Temporarily reserved":p.availability!=="available"?"Unavailable":cart.has(p.id)?"Added to cart":"Add to cart"}</button></div></div></article>`;
   }
   function emptyState(message) {
     return `<div class="empty"><h3>No pieces found</h3><p>${escapeHtml(message)}</p></div>`;
@@ -326,4 +326,30 @@ const PRODUCTS_ENDPOINT = "https://9khq3qvcfi.execute-api.us-east-2.amazonaws.co
   });
   renderCart();
 
-  loadProducts().then(()=>{if(checkoutReturn === "success") confirmReturnedOrder();});
+  function addFromProductPage(){
+    if(checkoutReturn || window.location.origin!==CANONICAL_ORIGIN || !catalogReady)return;
+    const requested=returnParams.getAll("cartAdd");
+    if(!requested.length)return;
+    const url=new URL(location.href);
+    url.searchParams.delete("cartAdd");
+    history.replaceState(null,"",url);
+    const id=requested.length===1?requested[0]:"";
+    const product=/^laf-[A-Za-z0-9-]{1,80}$/.test(id)?products.find(p=>p.id===id):null;
+    const status=byId("checkout-status");
+    if(product?.availability!=="available"){
+      status.textContent="That piece is no longer available.";
+    }else if(cart.size>=30&&!cart.has(id)){
+      status.textContent="Your cart is full.";
+    }else{
+      cart.add(id);
+      persistCart();
+      status.textContent=product.title+" added to your cart.";
+      render();
+    }
+    renderCart();
+    if(!byId("cart-dialog").open)byId("cart-dialog").showModal();
+  }
+  loadProducts().then(()=>{
+    if(checkoutReturn === "success") confirmReturnedOrder();
+    else addFromProductPage();
+  });
