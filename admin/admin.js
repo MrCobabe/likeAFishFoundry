@@ -1,3 +1,4 @@
+import {setupCatalogOrder} from "./catalog-order.js";
 import {setupCustomRequests,clearCustomRequests} from "./custom-requests.js";
 import {config as environment} from "./environment.js";
 import { setupOrders } from "./orders.js";
@@ -11,12 +12,13 @@ import {
 } from "./auth.js";
 
 const element = id => document.getElementById(id);
-element("environment-notice").textContent=environment.testEmail?"Development inventory — changes affect only the development catalog.":"Production inventory — changes affect the real storefront. Online payments and public submissions remain paused.";
+element("environment-notice").textContent=environment.testEmail?"Development inventory — changes affect only the development catalog.":"Production inventory — changes affect the real storefront. Online payments remain paused.";
 
 const ADMIN_PRODUCTS_ENDPOINT =
     environment.adminApi + "/admin/products";
 
 let catalog = [];
+const orderControls=setupCatalogOrder({getCatalog:()=>catalog,reload:loadProducts,auth:initializeAuth,endpoint:ADMIN_PRODUCTS_ENDPOINT});
 let requestVersion = 0;
 
 let editingProduct = null;
@@ -119,6 +121,7 @@ function clearCatalog() {
     element("product-search").disabled = true;
     element("availability-filter").disabled = true;
     element("new-product-button").disabled = true;
+    orderControls.setEnabled(false);
 }
 
 element("product-search").addEventListener("input", renderProducts);
@@ -184,6 +187,7 @@ async function loadProducts() {
         element("product-search").disabled = false;
         element("availability-filter").disabled = false;
         element("new-product-button").disabled = false;
+        orderControls.setEnabled(true);
         renderProducts();
 
     } catch (error) {

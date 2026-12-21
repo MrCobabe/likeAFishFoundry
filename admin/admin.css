@@ -912,3 +912,14 @@ button.danger:hover:not(:disabled) {
 .approval-warning{color:var(--bronze)}
 
 #custom-panel .custom-quote input[readonly]{width:100%;box-sizing:border-box;overflow-wrap:anywhere;margin:8px 0;}
+
+.catalog-order-dialog{width:min(700px,94vw);max-height:90vh;color:var(--text,#eee);background:var(--surface,#1b2127);border:1px solid var(--border,#454545);border-radius:12px;padding:24px;overflow:auto}
+.catalog-order-dialog::backdrop{background:#000a}
+.catalog-order-dialog label{display:flex;gap:12px;align-items:center;margin:16px 0}
+.catalog-order-list{list-style-position:inside;padding:0;margin:16px 0;max-height:52vh;overflow:auto}
+.catalog-order-list li{display:flex;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--border,#454545)}
+.catalog-order-list li[draggable=true]{cursor:grab}
+.catalog-order-list li>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.catalog-order-list small{display:block;opacity:.75;font-size:.8rem}
+.catalog-order-list button{padding:6px 12px;min-width:42px}
+.catalog-order-dialog .heading-actions{justify-content:flex-end}
