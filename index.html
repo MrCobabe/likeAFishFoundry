@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111311">
   <meta name="description" content="Shop bronze D&D miniatures and metal tabletop miniatures from Like a Fish Foundry. Explore bronze statues or request a custom casting quote using your STL design.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/question https://pe8e4daskg.execute-api.us-east-2.amazonaws.com https://9khq3qvcfi.execute-api.us-east-2.amazonaws.com https://0q5q9msu4a.execute-api.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/; worker-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://5nz8v5z5b3.execute-api.us-east-2.amazonaws.com https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/question https://pe8e4daskg.execute-api.us-east-2.amazonaws.com https://9khq3qvcfi.execute-api.us-east-2.amazonaws.com https://0q5q9msu4a.execute-api.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/; worker-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Like a Fish Foundry | Bronze D&D Miniatures & Custom Casting</title>
   <link rel="canonical" href="https://likeafishfoundry.com/">
@@ -181,6 +181,7 @@
   </style>
   <link rel="stylesheet" href="custom/custom.css">
   <link rel="stylesheet" href="/business-info.css">
+  <link rel="stylesheet" href="/reviews.css">
 </head>
 <body>
 
@@ -194,6 +195,7 @@
     <a href="#custom-casting">Custom Casting</a>
     <a href="#statues">Bronze Statues</a>
     <a class="nav-extra" href="#about">About</a>
+    <a href="#reviews">Reviews</a>
     <a href="#contact">Contact</a><a class="btn outline" href="/admin/">Admin</a><button class="btn" id="cart-open" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3h3l3 13h12l2-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg> Cart <span id="cart-count">0</span></button>
   </nav>
 </header>
@@ -300,6 +302,32 @@
     </div>
   </section>
 
+<section class="section" id="reviews"><div class="wrap foundry-reviews" id="foundry-reviews">
+  <h2>Customer reviews</h2>
+  <p id="review-list-status" class="review-status" role="status">Loading reviews…</p>
+  <div id="review-list" class="review-grid"></div><button type="button" id="review-more" class="btn outline review-more" hidden>More reviews</button>
+  <div id="review-entry" class="review-form">
+    <h3>Leave a review</h3>
+    <div><button class="btn outline" type="button" id="review-mode-unverified" aria-pressed="true">Write a review</button> <button class="btn outline" type="button" id="review-mode-verified" aria-pressed="false">Verify a purchase</button></div>
+    <form id="review-unverified" aria-label="Write an unverified review">
+      <label for="review-name">Display name (optional)</label><input id="review-name" name="displayName" maxlength="60" autocomplete="nickname">
+      <label for="review-rating">Rating</label><select id="review-rating" name="rating" required><option value="">Select a rating</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
+      <label for="review-body">Your review</label><textarea id="review-body" name="body" required minlength="5" maxlength="2000" rows="4"></textarea>
+      <label class="review-choice"><input type="checkbox" name="genuine" required> This review reflects my genuine experience.</label>
+      <p>Unverified reviews are welcome. Your display name and review may be published; do not include personal contact information. <a href="/privacy.html">Privacy policy</a>.</p>
+      <button class="btn" type="submit">Submit review</button><p role="status" id="review-unverified-status" class="review-status"></p>
+    </form>
+    <form id="review-email" aria-label="Verify purchase by email" hidden>
+      <label for="review-email-address">Email used at checkout</label><input id="review-email-address" name="email" type="email" required maxlength="254" autocomplete="email">
+      <p>We'll send a link if you have an eligible purchase. Your email is not displayed publicly.</p>
+      <button class="btn" type="submit">Send verification link</button><p role="status" id="review-email-status" class="review-status"></p>
+    </form>
+  </div>
+  <form id="review-verified-form" class="review-form" hidden>
+    <h3>Review your verified purchases</h3><label for="review-verified-name">Display name (optional)</label><input id="review-verified-name" maxlength="60" autocomplete="nickname">
+    <div id="review-purchases"></div><p id="review-verified-status" role="status" class="review-status">Checking your link…</p><button class="btn" type="submit" hidden>Submit selected reviews</button>
+  </form>
+</div></section>
   <section class="section" id="contact">
     <div class="wrap craft">
       <div class="craft-copy">
@@ -343,5 +371,6 @@
 <script src="storefront-preview.js?v=discovery-1" defer></script>
 <script type="module" src="custom/custom.bundle.js?v=public-quote-1"></script>
 <script src="contact.js?v=1" defer></script>
+<script src="/reviews.js" defer></script>
 </body>
 </html>
