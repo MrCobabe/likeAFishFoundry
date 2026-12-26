@@ -8,6 +8,42 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://like-a-fish-foundry-prod-catalog-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-catalog-891377401503.s3.amazonaws.com; connect-src https://bxkl2p9jo7.execute-api.us-east-2.amazonaws.com/question https://pe8e4daskg.execute-api.us-east-2.amazonaws.com https://9khq3qvcfi.execute-api.us-east-2.amazonaws.com https://0q5q9msu4a.execute-api.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.us-east-2.amazonaws.com https://like-a-fish-foundry-prod-files-891377401503.s3.amazonaws.com https://s3.us-east-2.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/ https://s3.amazonaws.com/like-a-fish-foundry-prod-files-891377401503/; worker-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Like a Fish Foundry | Bronze D&D Miniatures & Custom Casting</title>
+  <link rel="canonical" href="https://likeafishfoundry.com/">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://likeafishfoundry.com/#organization",
+  "name": "Like a Fish Foundry",
+  "url": "https://likeafishfoundry.com/",
+  "description": "Independent Idaho foundry producing bronze miniatures, statues and custom castings.",
+  "email": "orders@likeafishfoundry.com",
+  "telephone": "+1-208-766-3860",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "69 East Center Street",
+    "addressLocality": "Downey",
+    "addressRegion": "ID",
+    "postalCode": "83234",
+    "addressCountry": "US"
+  },
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "contactType": "customer service",
+    "telephone": "+1-208-766-3860",
+    "email": "orders@likeafishfoundry.com",
+    "areaServed": "US"
+  },
+  "hasMerchantReturnPolicy": {
+    "@type": "MerchantReturnPolicy",
+    "applicableCountry": "US",
+    "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+    "merchantReturnDays": 30,
+    "returnMethod": "https://schema.org/ReturnByMail",
+    "merchantReturnLink": "https://likeafishfoundry.com/returns.html"
+  }
+}
+  </script>
   <style>
     :root{--bg:#111311;--panel:#1a1d1a;--panel2:#202420;--ink:#f2eee5;--muted:#b8b9af;--copper:#c88754;--gold:#e1b77b;--line:#383c35;--green:#8c9b76}
     *{box-sizing:border-box}
@@ -144,6 +180,7 @@
   #cart-shipping{color:var(--muted);text-align:right;margin:8px 0}#cart-grand-total{font-size:1.25rem;font-weight:750;color:var(--gold);text-align:right;margin:14px 0}
   </style>
   <link rel="stylesheet" href="custom/custom.css">
+  <link rel="stylesheet" href="/business-info.css">
 </head>
 <body>
 
@@ -274,6 +311,10 @@
           <li>Send a link to an STL you would like cast</li>
           <li>Ask about sizing, quantities, or custom work</li>
         </ul>
+        <div class="business-card">
+          <address class="business-contact"><strong>Like a Fish Foundry</strong><br>69 East Center Street<br>Downey, ID 83234, United States<br><a href="tel:+12087663860">(208) 766-3860</a><br><a href="mailto:orders@likeafishfoundry.com">orders@likeafishfoundry.com</a></address>
+          <p class="business-note">Online storefront and custom casting inquiries. Please contact us before visiting; this is not a walk-in retail store.</p>
+        </div>
       </div>
       <form class="upload-panel" id="question-form" method="post">
         <div class="eyebrow">Send a message</div>
@@ -292,13 +333,12 @@
 
 <footer>
   <div class="wrap footer-inner">
-    <span>© <span id="year"></span> Like a Fish Foundry</span>
-    <span>Handcrafted bronze • <a href="privacy.html">Privacy</a> &nbsp;?&nbsp; <a href="/returns.html">Returns</a></span>
+    <div class="business-footer"><span>© <span id="year"></span> Like a Fish Foundry</span><address class="business-contact"><strong>Like a Fish Foundry</strong><br>69 East Center Street<br>Downey, ID 83234, United States<br><a href="tel:+12087663860">(208) 766-3860</a><br><a href="mailto:orders@likeafishfoundry.com">orders@likeafishfoundry.com</a></address></div><nav class="policy-links" aria-label="Store policies"><a href="/about.html">About us</a><a href="/#contact">Contact</a><a href="/shipping.html">Shipping</a><a href="/returns.html">Returns &amp; refunds</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms &amp; conditions</a></nav>
   </div>
 </footer>
 
 <dialog id="photo-dialog" class="shop-dialog gallery-dialog"><div class="dialog-head"><h2 id="gallery-title">Photographs</h2><button type="button" class="btn outline" id="gallery-close">Close ×</button></div><div class="gallery-stage" id="gallery-stage"><img id="gallery-image" alt="Product photograph"></div><div class="dialog-controls"><button class="btn outline" id="gallery-prev" type="button">‹ Previous</button><span id="gallery-count"></span><button class="btn outline" id="gallery-zoom" type="button">Zoom in</button><button class="btn outline" id="gallery-next" type="button">Next ›</button></div></dialog>
-<dialog id="cart-dialog" class="shop-dialog"><div class="dialog-head"><h2>Your cart</h2><button class="btn outline" id="cart-close" type="button">Close ×</button></div><div id="cart-items"></div><p id="cart-total"></p><p id="cart-shipping" role="status" hidden></p><p id="cart-grand-total" aria-live="polite" hidden></p><p class="cart-note">Adding a piece does not reserve it. Shipping estimate is for US delivery. Final amount is confirmed at checkout.</p><form id="checkout-form" method="post"><div class="form-field"><label for="checkout-email">Email address</label><input id="checkout-email" type="email" autocomplete="email" maxlength="254" required><small class="file-help">Use the same email and cart to resume checkout on this browser.</small></div><button class="btn" id="checkout-submit" type="submit" disabled>Continue to secure checkout</button><p id="checkout-status" role="status" aria-live="polite"></p></form></dialog>
+<dialog id="cart-dialog" class="shop-dialog"><div class="dialog-head"><h2>Your cart</h2><button class="btn outline" id="cart-close" type="button">Close ×</button></div><div id="cart-items"></div><p id="cart-total"></p><p id="cart-shipping" role="status" hidden></p><p id="cart-grand-total" aria-live="polite" hidden></p><p class="cart-note">Adding a piece does not reserve it. Shipping is available within the United States only. In-stock items ship within 1–3 business days. Final amount is confirmed at checkout.</p><nav class="policy-links cart-policy-links" aria-label="Checkout policies"><a href="/shipping.html" target="_blank" rel="noopener noreferrer">Shipping</a><a href="/returns.html" target="_blank" rel="noopener noreferrer">Returns &amp; refunds</a><a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a><a href="/terms.html" target="_blank" rel="noopener noreferrer">Terms &amp; conditions</a><a href="/#contact" target="_blank" rel="noopener noreferrer">Contact</a></nav><form id="checkout-form" method="post"><div class="form-field"><label for="checkout-email">Email address</label><input id="checkout-email" type="email" autocomplete="email" maxlength="254" required><small class="file-help">Use the same email and cart to resume checkout on this browser.</small></div><button class="btn" id="checkout-submit" type="submit" disabled>Continue to secure checkout</button><p id="checkout-status" role="status" aria-live="polite"></p></form></dialog>
 <dialog id="confirmation-dialog" class="shop-dialog"><div class="dialog-head"><h2 id="confirmation-title">Verifying your order…</h2></div><p id="confirmation-message" role="status" aria-live="polite"></p><div class="dialog-controls"><button class="btn outline" id="confirmation-retry" type="button" hidden>Check again</button><button class="btn" id="confirmation-close" type="button">Continue shopping</button></div></dialog>
 <script src="storefront-preview.js?v=discovery-1" defer></script>
 <script type="module" src="custom/custom.bundle.js?v=public-quote-1"></script>

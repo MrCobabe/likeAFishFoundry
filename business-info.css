@@ -1,0 +1,32 @@
+/* Shared business contact and policy navigation. No JavaScript dependencies. */
+.business-card {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  background: var(--panel, #202020);
+  border: 1px solid var(--line, #4b3a2c);
+  border-radius: 8px;
+}
+.business-contact {
+  margin: 0;
+  color: var(--muted, #bdb5a7);
+  font-style: normal;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.business-contact strong { color: var(--ink, var(--text, #eee8dc)); }
+.business-contact a, .policy-links a {
+  color: var(--gold, var(--bronze-light, #d7a36c));
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.business-note { margin: .7rem 0 0; font-size: .9rem; color: var(--muted, #bdb5a7); }
+.business-footer { display: grid; gap: .65rem; min-width: 0; }
+.policy-links { display: flex; flex-wrap: wrap; gap: .55rem 1rem; align-items: baseline; }
+.cart-policy-links { margin: 1rem 0; font-size: .9rem; }
+.policy-footer-content { max-width: 900px; margin: auto; display: grid; justify-items: center; gap: 1rem; }
+.policy-footer-content .policy-links { justify-content: center; }
+.policy-links a:focus-visible, .business-contact a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 560px) {
+  .business-card { padding: 1rem; }
+  .footer-inner { flex-direction: column; align-items: flex-start; }
+}
